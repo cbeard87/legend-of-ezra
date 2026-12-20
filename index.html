@@ -245,6 +245,48 @@
     color: #ccc;
     animation: blink 1s infinite;
   }
+
+  /* Level 5 transition overlay */
+  #levelTransition5 {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 150;
+    background: rgba(4,10,16,0.96);
+  }
+  #levelTransition5 h2 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 20px;
+    color: #4ff3e6;
+    text-shadow: 2px 2px 0 #0c2233, 0 0 20px #1fb5c4;
+    margin-bottom: 12px;
+    text-align: center;
+    line-height: 1.5;
+  }
+  #levelTransition5 .level-subtitle {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    color: #6f9fb0;
+    margin-bottom: 40px;
+  }
+  #levelTransition5 .level-prompt {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    color: #ccc;
+    animation: blink 1s infinite;
+  }
+
+  #titleScreen .controls-hint {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: #888;
+    margin-top: 40px;
+    line-height: 2;
+    text-align: center;
+  }
 </style>
 </head>
 <body>
@@ -255,7 +297,12 @@
   <div id="titleScreen">
     <h1>LEGEND OF<br>EZRA</h1>
     <div class="subtitle">~ The Shattered Crystal ~</div>
-    <div class="start-prompt">PRESS ENTER OR TAP TO START</div>
+    <div class="start-prompt">PRESS ENTER, START OR TAP</div>
+    <div class="controls-hint">
+      KEYBOARD: ARROWS/WASD MOVE &middot; SPACE/X ATTACK<br>
+      CONTROLLER: STICK/D-PAD MOVE &middot; A/X ATTACK<br>
+      <span id="padStatus"></span>
+    </div>
   </div>
 
   <div id="levelTransition">
@@ -273,6 +320,12 @@
   <div id="levelTransition4">
     <h2>LEVEL 4<br>THE RAINBOW TEMPLE</h2>
     <div class="level-subtitle">~ Colors Unite ~</div>
+    <div class="level-prompt">PRESS ENTER OR TAP TO CONTINUE</div>
+  </div>
+
+  <div id="levelTransition5">
+    <h2>LEVEL 5<br>THE ANCIENT CITY TEMPLE</h2>
+    <div class="level-subtitle">~ Shhh... Something Sleeps ~</div>
     <div class="level-prompt">PRESS ENTER OR TAP TO CONTINUE</div>
   </div>
 
@@ -310,6 +363,15 @@ const W = 640, H = 480;
 const TILE = 32;
 const COLS = W / TILE; // 20
 const ROWS = H / TILE; // 15
+
+// Bosses use a bigger hitbox, deal 2 damage and get a wide HP bar
+const BIG_BOSSES = {
+  king_boo:   { barColor: '#aa44ff', barOffset: 55 },
+  octomaw:    { barColor: '#44aadd', barOffset: 60 },
+  king_slime: { barColor: '#33cc55', barOffset: 50 },
+  warden:     { barColor: '#2fd6c8', barOffset: 62 }
+};
+function isBigBoss(type) { return !!BIG_BOSSES[type]; }
 
 // --- PIXEL ART HELPERS ---
 function drawPixelChar(x, y, dir, attacking, frame) {
@@ -352,7 +414,8 @@ function drawPixelChar(x, y, dir, attacking, frame) {
   }
 }
 
-function drawEnemy(x, y, type, frame, hp, maxHp) {
+function drawEnemy(x, y, type, frame, hp, maxHp, state) {
+  // state: per-enemy animation input (redead yawn timer, floor_master up timer, warden alertness)
   const bx = Math.floor(x - 14);
   const by = Math.floor(y - 14);
   if (type === 'slime') {
@@ -984,21 +1047,284 @@ function drawEnemy(x, y, type, frame, hp, maxHp) {
     ctx.fillRect(Math.floor(x - 12), crownY + 5, 4, 1);
   }
 
+  // ========== ANCIENT CITY TEMPLE ENEMIES ==========
+  if (type === 'zombie') {
+    // Goofy shambling zombie with arms stuck out
+    const bob = Math.abs(Math.sin(frame * 0.08)) * 2;
+    const sway = Math.sin(frame * 0.05) * 1.5;
+    const zy = by - bob;
+    // Shadow
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 14, 10, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Legs
+    ctx.fillStyle = '#4a5a7a';
+    const lOff = Math.sin(frame * 0.08) * 2;
+    ctx.fillRect(bx + 8, zy + 22, 4, 6 + lOff);
+    ctx.fillRect(bx + 16, zy + 22, 4, 6 - lOff);
+    // Raggedy purple shirt
+    ctx.fillStyle = '#7a5aa8';
+    ctx.fillRect(bx + 6, zy + 12, 16, 11);
+    ctx.fillStyle = '#5e4488';
+    ctx.fillRect(bx + 6, zy + 21, 3, 2);
+    ctx.fillRect(bx + 13, zy + 21, 3, 2);
+    // Arms reaching forward
+    ctx.fillStyle = '#8cc47a';
+    ctx.fillRect(bx + 2 + sway, zy + 13, 4, 10);
+    ctx.fillRect(bx + 22 + sway, zy + 13, 4, 10);
+    // Round head
+    ctx.fillStyle = '#8cc47a';
+    ctx.beginPath();
+    ctx.ellipse(x + sway * 0.5, zy + 7, 9, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Messy hair tuft
+    ctx.fillStyle = '#556b3a';
+    ctx.fillRect(bx + 8 + sway * 0.5, zy - 1, 4, 3);
+    ctx.fillRect(bx + 14 + sway * 0.5, zy - 2, 3, 3);
+    // Big silly eyes (one bigger)
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(bx + 8 + sway * 0.5, zy + 3, 5, 5);
+    ctx.fillRect(bx + 16 + sway * 0.5, zy + 4, 4, 4);
+    ctx.fillStyle = '#222';
+    ctx.fillRect(bx + 10 + sway * 0.5, zy + 5, 2, 2);
+    ctx.fillRect(bx + 17 + sway * 0.5, zy + 5, 2, 2);
+    // Little "o" mouth
+    ctx.fillStyle = '#3a4a2a';
+    ctx.fillRect(bx + 13 + sway * 0.5, zy + 10, 3, 2);
+
+  } else if (type === 'redead') {
+    // Sleepy bandaged mummy — yawns make Ezra drowsy
+    const yawning = state > 0;
+    const sway = Math.sin(frame * 0.03) * 1.5;
+    // Shadow
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 14, 10, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Body wrapped in bandages
+    ctx.fillStyle = '#e8dcc0';
+    ctx.fillRect(bx + 7 + sway, by + 10, 14, 15);
+    ctx.fillRect(bx + 8, by + 24, 4, 4);
+    ctx.fillRect(bx + 16, by + 24, 4, 4);
+    // Arms hanging down
+    ctx.fillRect(bx + 3 + sway, by + 12, 4, 10);
+    ctx.fillRect(bx + 21 + sway, by + 12, 4, 10);
+    // Head
+    ctx.beginPath();
+    ctx.ellipse(x + sway, by + 6, 8, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Bandage lines
+    ctx.fillStyle = '#bfae8a';
+    for (let i = 0; i < 4; i++) ctx.fillRect(bx + 7 + sway, by + 12 + i * 4, 14, 1);
+    ctx.fillRect(bx + 7 + sway, by + 3, 14, 1);
+    ctx.fillRect(bx + 3 + sway, by + 16, 4, 1);
+    ctx.fillRect(bx + 21 + sway, by + 18, 4, 1);
+    // Loose bandage end flapping
+    ctx.fillStyle = '#e8dcc0';
+    ctx.fillRect(bx + 21 + sway + Math.sin(frame * 0.1) * 2, by + 25, 3, 4);
+    if (yawning) {
+      // Big round yawn and squeezed-shut eyes
+      ctx.fillStyle = '#3a2a2a';
+      ctx.beginPath();
+      ctx.ellipse(x + sway, by + 9, 3, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#5a4a3a';
+      ctx.fillRect(bx + 9 + sway, by + 5, 4, 1);
+      ctx.fillRect(bx + 15 + sway, by + 5, 4, 1);
+    } else {
+      // Sleepy half-closed eyes with a soft glow
+      ctx.fillStyle = '#5a4a3a';
+      ctx.fillRect(bx + 9 + sway, by + 5, 4, 2);
+      ctx.fillRect(bx + 15 + sway, by + 5, 4, 2);
+      ctx.fillStyle = '#9ff7ff';
+      ctx.fillRect(bx + 10 + sway, by + 6, 2, 1);
+      ctx.fillRect(bx + 16 + sway, by + 6, 2, 1);
+    }
+    // Floating "z" when idle
+    ctx.fillStyle = '#9ff7ff';
+    ctx.font = '8px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.globalAlpha = 0.5 + Math.sin(frame * 0.05) * 0.3;
+    ctx.fillText('z', x + 14, by - 4 - (frame % 60) / 10);
+    ctx.globalAlpha = 1;
+
+  } else if (type === 'floor_master') {
+    // A shadowy hand that hides in the floor, then pops up to grab
+    const up = state > 0;
+    if (!up) {
+      // Hidden: a wobbling shadow with fingertips peeking out
+      const wob = Math.sin(frame * 0.06) * 1.5;
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = '#1a1030';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 6, 16 + wob, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = '#4b3a6b';
+      for (let i = 0; i < 4; i++) {
+        const fy = Math.sin(frame * 0.1 + i) * 1.5;
+        ctx.fillRect(x - 10 + i * 6, y + 2 + fy, 3, 3);
+      }
+      ctx.globalAlpha = 1;
+    } else {
+      const wave = Math.sin(frame * 0.15) * 2;
+      // Floor shadow
+      ctx.globalAlpha = 0.3;
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 16, 14, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      // Fingers
+      ctx.fillStyle = '#5d4a85';
+      ctx.fillRect(bx + 3, by - 2 + wave, 4, 12);
+      ctx.fillRect(bx + 8, by - 6 - wave, 4, 14);
+      ctx.fillRect(bx + 14, by - 7 + wave, 4, 15);
+      ctx.fillRect(bx + 20, by - 4 - wave, 4, 12);
+      // Thumb
+      ctx.fillRect(bx + 23, by + 10, 7, 4);
+      // Palm
+      ctx.fillStyle = '#4b3a6b';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 4, 12, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Fingertip highlights
+      ctx.fillStyle = '#8a74b8';
+      ctx.fillRect(bx + 3, by - 2 + wave, 4, 2);
+      ctx.fillRect(bx + 8, by - 6 - wave, 4, 2);
+      ctx.fillRect(bx + 14, by - 7 + wave, 4, 2);
+      ctx.fillRect(bx + 20, by - 4 - wave, 4, 2);
+      // A single friendly eye in the palm
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 4, 5, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#222';
+      const look = Math.atan2(player.y - y, player.x - x);
+      ctx.fillRect(Math.floor(x + Math.cos(look) * 2 - 1), Math.floor(y + 4 + Math.sin(look) * 2 - 1), 3, 3);
+    }
+
+  } else if (type === 'warden') {
+    // ---- THE WARDEN: a big sleepy guardian who hunts by sound ----
+    const alert = state || 0; // 0..100, how much it "hears" Ezra
+    const breathe = Math.sin(frame * 0.04) * 2;
+    const s = 1.9;
+    const cx = x, cy = y + breathe * 0.5;
+    // Shadow
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 22 * s, 22 * s, 6 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Ear tendrils — wiggle faster when it hears you
+    const earWiggle = Math.sin(frame * (0.05 + alert * 0.002)) * (2 + alert * 0.04);
+    const earGlow = 0.4 + alert / 160;
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#1f4d66';
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 8 * s, cy - 12 * s);
+      ctx.lineTo(cx + side * (26 * s + earWiggle), cy - 30 * s - earWiggle);
+      ctx.lineTo(cx + side * 14 * s, cy - 4 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = earGlow;
+      ctx.fillStyle = '#4ff3e6';
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 11 * s, cy - 11 * s);
+      ctx.lineTo(cx + side * (22 * s + earWiggle), cy - 25 * s - earWiggle);
+      ctx.lineTo(cx + side * 14 * s, cy - 7 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // Stubby legs
+    ctx.fillStyle = '#0c2233';
+    ctx.fillRect(cx - 12 * s, cy + 14 * s, 8 * s, 8 * s);
+    ctx.fillRect(cx + 4 * s, cy + 14 * s, 8 * s, 8 * s);
+    // Body
+    ctx.fillStyle = '#14324a';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 2 * s, 19 * s, 17 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1b4260';
+    ctx.beginPath();
+    ctx.ellipse(cx - 4 * s, cy - 4 * s, 10 * s, 8 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Stubby arms
+    const armSwing = Math.sin(frame * 0.06) * 2 * s;
+    ctx.fillStyle = '#14324a';
+    ctx.beginPath();
+    ctx.ellipse(cx - 20 * s, cy + 6 * s + armSwing, 5 * s, 7 * s, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(cx + 20 * s, cy + 6 * s - armSwing, 5 * s, 7 * s, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    // Glowing heart core — beats faster when alert
+    const beat = 0.5 + 0.5 * Math.abs(Math.sin(frame * (0.05 + alert * 0.0015)));
+    ctx.globalAlpha = 0.25 * beat;
+    ctx.fillStyle = '#4ff3e6';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 8 * s, 10 * s, 8 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.6 + 0.4 * beat;
+    ctx.fillStyle = '#4ff3e6';
+    ctx.beginPath();
+    ctx.ellipse(cx - 2.5 * s, cy + 6 * s, 3 * s, 3 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 2.5 * s, cy + 6 * s, 3 * s, 3 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx - 5.4 * s, cy + 7 * s);
+    ctx.lineTo(cx + 5.4 * s, cy + 7 * s);
+    ctx.lineTo(cx, cy + 13 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Sleepy closed eyes (it can't see — it listens!)
+    ctx.strokeStyle = '#7fd8e0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx - 7 * s, cy - 6 * s, 3 * s, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx + 7 * s, cy - 6 * s, 3 * s, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    // Small mouth: a little "o" when alert, flat when calm
+    ctx.fillStyle = '#0a1a26';
+    if (alert > 60) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 0 * s, 3 * s, 2.5 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillRect(cx - 3 * s, cy - 1 * s, 6 * s, 1.5 * s);
+    }
+    // "?" when listening, "!" when it hears you
+    ctx.font = '14px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#000';
+    const mark = alert > 60 ? '!' : alert < 25 ? '?' : '';
+    if (mark) {
+      ctx.fillStyle = alert > 60 ? '#ffdd44' : '#9ff7ff';
+      ctx.strokeText(mark, cx, cy - 34 * s);
+      ctx.fillText(mark, cx, cy - 34 * s);
+    }
+  }
+
   // HP bar
   if (hp < maxHp) {
-    const isBigBoss = (type === 'king_boo' || type === 'octomaw' || type === 'king_slime');
-    const barW = isBigBoss ? 60 : 28;
-    const barX = isBigBoss ? Math.floor(x - 30) : bx;
-    const barY = (type === 'king_boo') ? Math.floor(y - 55)
-               : (type === 'octomaw') ? Math.floor(y - 60)
-               : (type === 'king_slime') ? Math.floor(y - 50)
-               : by - 6;
+    const boss = BIG_BOSSES[type];
+    const barW = boss ? 60 : 28;
+    const barX = boss ? Math.floor(x - 30) : bx;
+    const barY = boss ? Math.floor(y - boss.barOffset) : by - 6;
     ctx.fillStyle = '#333';
     ctx.fillRect(barX, barY, barW, 3);
-    ctx.fillStyle = (type === 'king_boo') ? '#aa44ff'
-                  : (type === 'octomaw') ? '#44aadd'
-                  : (type === 'king_slime') ? '#33cc55'
-                  : '#ee3333';
+    ctx.fillStyle = boss ? boss.barColor : '#ee3333';
     ctx.fillRect(barX, barY, barW * (hp/maxHp), 3);
   }
 }
@@ -1068,6 +1394,26 @@ function drawItem(x, y, type, frame) {
     ctx.ellipse(bx+8, by+8, 10, 10, 0, 0, Math.PI*2);
     ctx.fill();
     ctx.globalAlpha = 1;
+  } else if (type === 'ancient_crystal') {
+    // Teal echo crystal for the Ancient City Temple
+    ctx.globalAlpha = 0.25 + Math.sin(frame*0.09)*0.12;
+    ctx.fillStyle = '#1fb5c4';
+    ctx.beginPath();
+    ctx.ellipse(bx+8, by+8, 11, 11, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#2fd6c8';
+    ctx.beginPath();
+    ctx.moveTo(bx+8, by);
+    ctx.lineTo(bx+14, by+6);
+    ctx.lineTo(bx+8, by+16);
+    ctx.lineTo(bx+2, by+6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#0e6f78';
+    ctx.fillRect(bx+8, by+6, 5, 2);
+    ctx.fillStyle = '#c8fff8';
+    ctx.fillRect(bx+6, by+3, 3, 4);
   }
 }
 
@@ -1083,8 +1429,31 @@ const T = {
   WATER_FLOOR: 19, WATER_WALL: 20, SHALLOW_WATER: 21, DEEP_WATER: 22,
   CORAL: 23, SEAWEED: 24, LILY_PAD: 25, WET_BRICK: 26,
   // Rainbow Temple tiles
-  RAINBOW_FLOOR: 27, PRISM_WALL: 28, PRISM: 29, COLOR_POOL: 30
+  RAINBOW_FLOOR: 27, PRISM_WALL: 28, PRISM: 29, COLOR_POOL: 30,
+  // Ancient City Temple tiles
+  ANCIENT_FLOOR: 31, ANCIENT_WALL: 32, GLOW_MOSS: 33, SPIRIT_LANTERN: 34,
+  ANCIENT_PILLAR: 35, CHASM: 36, TELEPORTER: 37
 };
+
+// Tiles that block movement (LOCKED is handled separately, since a key opens it)
+const SOLID_TILES = new Set([
+  T.WALL, T.TREE, T.BUSH, T.WATER, T.LAVA,
+  T.SHADOW_WALL, T.VOID, T.TOMBSTONE, T.PURPLE_FIRE, T.BLOOD_POOL,
+  T.WATER_WALL, T.DEEP_WATER, T.CORAL, T.SEAWEED,
+  T.PRISM_WALL,
+  T.ANCIENT_WALL, T.SPIRIT_LANTERN, T.ANCIENT_PILLAR, T.CHASM
+]);
+
+function drawAncientFloor(x, y, col, row) {
+  ctx.fillStyle = ((col + row) % 2) ? '#1d2533' : '#1a2230';
+  ctx.fillRect(x, y, TILE, TILE);
+  ctx.fillStyle = '#141a25';
+  ctx.fillRect(x, y, TILE, 1);
+  ctx.fillRect(x, y, 1, TILE);
+  ctx.fillStyle = '#273145';
+  ctx.fillRect(x + 6 + (col * 7) % 14, y + 8 + (row * 5) % 12, 2, 2);
+  ctx.fillRect(x + 20 - (row * 3) % 10, y + 22, 2, 1);
+}
 
 function drawTile(col, row, type) {
   const x = col * TILE, y = row * TILE;
@@ -1525,6 +1894,125 @@ function drawTile(col, row, type) {
       ctx.globalAlpha = 0.4;
       ctx.fillRect(x + 10, y + 12, 4, 1);
       ctx.globalAlpha = 1;
+      break;
+    }
+
+    // ===== ANCIENT CITY TEMPLE =====
+    case T.ANCIENT_FLOOR:
+      drawAncientFloor(x, y, col, row);
+      break;
+    case T.ANCIENT_WALL: {
+      // Dark slate bricks
+      ctx.fillStyle = '#0b0f15';
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.fillStyle = '#2a3344';
+      const off = (row % 2) ? 8 : 0;
+      for (let by = 0; by < 4; by++) {
+        const shift = (by % 2) ? 8 : 0;
+        for (let bxi = -1; bxi < 2; bxi++) {
+          const bxx = x + bxi * 16 + shift + off;
+          const left = Math.max(x, bxx + 1), right = Math.min(x + TILE, bxx + 15);
+          if (right > left) ctx.fillRect(left, y + by * 8 + 1, right - left, 6);
+        }
+      }
+      ctx.fillStyle = '#364258';
+      ctx.fillRect(x + 2, y + 1, 10, 1);
+      ctx.fillRect(x + 18, y + 9, 10, 1);
+      break;
+    }
+    case T.GLOW_MOSS: {
+      // Teal glowing moss creeping over the slate
+      drawAncientFloor(x, y, col, row);
+      ctx.fillStyle = '#0d3b40';
+      ctx.fillRect(x + 3, y + 5, 26, 22);
+      ctx.fillRect(x + 7, y + 2, 16, 28);
+      ctx.fillStyle = '#0f4d52';
+      ctx.fillRect(x + 9, y + 9, 12, 12);
+      const glow = 0.5 + Math.sin(gameFrame * 0.05 + col * 1.3 + row * 0.7) * 0.4;
+      ctx.globalAlpha = glow;
+      ctx.fillStyle = '#3ff0e0';
+      ctx.fillRect(x + 8, y + 8, 2, 2);
+      ctx.fillRect(x + 20, y + 12, 2, 2);
+      ctx.fillRect(x + 13, y + 21, 2, 2);
+      ctx.fillRect(x + 24, y + 22, 1, 1);
+      ctx.globalAlpha = 1;
+      break;
+    }
+    case T.SPIRIT_LANTERN: {
+      // Stone base with a flickering cyan spirit flame
+      drawAncientFloor(x, y, col, row);
+      const flick = Math.sin(gameFrame * 0.2 + col * 2 + row) * 1.5;
+      ctx.globalAlpha = 0.18 + Math.sin(gameFrame * 0.07 + col) * 0.05;
+      ctx.fillStyle = '#4ff3e6';
+      ctx.beginPath();
+      ctx.ellipse(x + 16, y + 14, 16, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#2e3644';
+      ctx.fillRect(x + 8, y + 22, 16, 8);
+      ctx.fillRect(x + 10, y + 6, 12, 2);
+      ctx.fillStyle = '#3d4759';
+      ctx.fillRect(x + 10, y + 8, 2, 14);
+      ctx.fillRect(x + 20, y + 8, 2, 14);
+      ctx.fillStyle = '#5ef3ff';
+      ctx.fillRect(x + 13, y + 12 + flick, 6, 10 - flick);
+      ctx.fillStyle = '#d0fffb';
+      ctx.fillRect(x + 15, y + 16 + flick * 0.5, 2, 5);
+      break;
+    }
+    case T.ANCIENT_PILLAR: {
+      drawAncientFloor(x, y, col, row);
+      ctx.fillStyle = '#0b0f15';
+      ctx.fillRect(x + 4, y + 26, 24, 5);
+      ctx.fillStyle = '#3a4458';
+      ctx.fillRect(x + 6, y + 2, 20, 26);
+      ctx.fillStyle = '#4a5670';
+      ctx.fillRect(x + 6, y + 2, 20, 4);
+      ctx.fillRect(x + 8, y + 8, 3, 18);
+      ctx.fillStyle = '#2a3344';
+      ctx.fillRect(x + 22, y + 6, 4, 22);
+      // Glowing rune
+      ctx.globalAlpha = 0.5 + Math.sin(gameFrame * 0.04 + col + row) * 0.3;
+      ctx.fillStyle = '#2fd6c8';
+      ctx.fillRect(x + 14, y + 10, 4, 1);
+      ctx.fillRect(x + 15, y + 10, 2, 9);
+      ctx.fillRect(x + 13, y + 16, 6, 1);
+      ctx.globalAlpha = 1;
+      break;
+    }
+    case T.CHASM: {
+      ctx.fillStyle = '#04060a';
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.globalAlpha = 0.15 + Math.sin(gameFrame * 0.03 + col + row * 2) * 0.08;
+      ctx.fillStyle = '#1fb5c4';
+      ctx.fillRect(x + 4, y + 10, 10, 2);
+      ctx.fillRect(x + 16, y + 20, 12, 2);
+      ctx.globalAlpha = 1;
+      break;
+    }
+    case T.TELEPORTER: {
+      // Swirling portal pad (the "6" swirls from the map)
+      drawAncientFloor(x, y, col, row);
+      ctx.globalAlpha = 0.35 + Math.sin(gameFrame * 0.08) * 0.15;
+      ctx.fillStyle = '#7b4dff';
+      ctx.beginPath();
+      ctx.ellipse(x + 16, y + 16, 15, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#7af7ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const spin = gameFrame * 0.08;
+      for (let i = 0; i <= 40; i++) {
+        const a = i * 0.42 + spin;
+        const rad = i * 0.32;
+        const px = x + 16 + Math.cos(a) * rad;
+        const py = y + 16 + Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#e8fffd';
+      ctx.fillRect(x + 15, y + 15, 2, 2);
       break;
     }
   }
@@ -1998,7 +2486,207 @@ function buildRooms() {
   addDoors(r26, ['down']);
 
   return [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19,
-          r20, r21, r22, r23, r24, r25, r26];
+          r20, r21, r22, r23, r24, r25, r26,
+          ...ANCIENT_CITY_MAPS.map(parseRoomMap)];
+}
+
+// ===================== LEVEL 5: THE ANCIENT CITY TEMPLE =====================
+// Drawn as text so the room shapes match the hand-drawn map.
+// Route (counter-clockwise on the paper): start bottom-right → up through the
+// tower of rooms → teleport to the top-middle rooms → teleport to the left room
+// → teleport to the Warden's hall at the bottom-left.
+const ANCIENT_TILE_KEY = {
+  '#': T.ANCIENT_WALL, '.': T.ANCIENT_FLOOR, ',': T.GLOW_MOSS,
+  'L': T.SPIRIT_LANTERN, 'P': T.ANCIENT_PILLAR, '~': T.CHASM,
+  '@': T.TELEPORTER, 'D': T.DOOR, 'K': T.LOCKED
+};
+
+function parseRoomMap(lines) {
+  return lines.map(line => [...line].map(ch => ANCIENT_TILE_KEY[ch]));
+}
+
+const ANCIENT_CITY_MAPS = [
+  // Room 27: City Gate (start, bottom-right of the map)
+  [
+    '####################',
+    '###########,,...L###',
+    '########..........##',
+    '#####.........,...##',
+    '###L.....P.........#',
+    '#.,................#',
+    'D.........,,.......#',
+    'D........,,,,......#',
+    '#..................#',
+    '#......P......######',
+    '#L............######',
+    '#.....,,...........#',
+    '#..L...........,,..#',
+    '#.................L#',
+    '####################'
+  ],
+  // Room 28: Lower Hall
+  [
+    '#########DD#########',
+    '#####....,....######',
+    '#####L.........#####',
+    '#####..........#####',
+    '#####...P......#####',
+    '#####....,,........#',
+    '#####..............D',
+    '#####......,.......D',
+    '#####..............#',
+    '#####..........#####',
+    '#####..,.......#####',
+    '#####......P...#####',
+    '#####L.........L####',
+    '#####..........#####',
+    '####################'
+  ],
+  // Room 29: Sleeper's Hall (key in the side alcove, locked door up)
+  [
+    '#########KK#########',
+    '######........######',
+    '######L......L######',
+    '######........######',
+    '######..,.....######',
+    '######........######',
+    '######...........,.#',
+    '######.........,...#',
+    '######........######',
+    '######..P.....######',
+    '######........######',
+    '######.....,..######',
+    '######L......L######',
+    '######........######',
+    '#########DD#########'
+  ],
+  // Room 30: Upper Chamber (teleporter at the top)
+  [
+    '####################',
+    '#########@@#########',
+    '########L..L########',
+    '#####....,.....#####',
+    '###L............L###',
+    '###..............###',
+    '###...P......P...###',
+    '###......,,......###',
+    '###..............###',
+    '###...P......P...###',
+    '###..............###',
+    '###L............L###',
+    '#####..........#####',
+    '########....########',
+    '#########DD#########'
+  ],
+  // Room 31: Echo Hall (arrive by teleporter at the bottom)
+  [
+    '#########DD#########',
+    '########....########',
+    '#####L........L#####',
+    '#####..........#####',
+    '#####..,.......#####',
+    '#####....P.....#####',
+    '#####..........#####',
+    '#####.......,,.#####',
+    '#####..........#####',
+    '#####..P...P...#####',
+    '#####..........#####',
+    '#####L...@@...L#####',
+    '#####..........#####',
+    '#####..........#####',
+    '####################'
+  ],
+  // Room 32: Crystal Vault (teleporter at the top)
+  [
+    '####################',
+    '##L..............L##',
+    '##.......@@.......##',
+    '##,..............,##',
+    '##....P......P....##',
+    '##................##',
+    '########....########',
+    '########....########',
+    '########.,..########',
+    '########....########',
+    '########L..L########',
+    '########....########',
+    '########....########',
+    '########....########',
+    '#########DD#########'
+  ],
+  // Room 33: Shadow Floor (arrive top-right, leave bottom-left)
+  [
+    '####################',
+    '###L.............L##',
+    '##................##',
+    '##.......,,.......##',
+    '##.........@@.....##',
+    '##......~~........##',
+    '##......~~....P...##',
+    '##..P.............##',
+    '##...........,....##',
+    '##..@@............##',
+    '##................##',
+    '##L......P.......L##',
+    '##................##',
+    '##................##',
+    '####################'
+  ],
+  // Room 34: Quiet Corridor (arrive at the bottom, Warden waits above)
+  [
+    '#########DD#########',
+    '########....########',
+    '#######L....L#######',
+    '########....########',
+    '########.,..########',
+    '########....########',
+    '#######L....L#######',
+    '########....########',
+    '########..,.########',
+    '########....########',
+    '#######L....L#######',
+    '########....########',
+    '########.@@.########',
+    '########....########',
+    '####################'
+  ],
+  // Room 35: The Warden's Hall (boss)
+  [
+    '####################',
+    '#L.......PP.......L#',
+    '#..................#',
+    '#..P............P..#',
+    '#.....,,....,,.....#',
+    '#..................#',
+    '#L................L#',
+    '#........,,........#',
+    '#..................#',
+    '#..P............P..#',
+    '#.....,,....,,.....#',
+    '#..................#',
+    '#L................L#',
+    '#..................#',
+    '#########DD#########'
+  ]
+];
+
+// Teleporter pairs work both ways: [room, left tile col, tile row] for each end.
+// Each pad is two tiles wide.
+const TELEPORTER_PAIRS = [
+  [[30, 9, 1],  [31, 9, 11]],
+  [[32, 9, 2],  [33, 11, 4]],
+  [[33, 4, 9],  [34, 9, 12]]
+];
+
+function findTeleporterDest(room, col, row) {
+  for (const [a, b] of TELEPORTER_PAIRS) {
+    for (const [from, to] of [[a, b], [b, a]]) {
+      if (from[0] === room && from[2] === row && (col === from[1] || col === from[1] + 1)) {
+        return { room: to[0], x: (to[1] + 1) * TILE, y: to[2] * TILE + TILE / 2 };
+      }
+    }
+  }
+  return null;
 }
 
 // Room connections
@@ -2062,7 +2750,37 @@ const connections = {
   '25-down':  [24, 'up',   W/2, 50],
   '25-up':    [26, 'down', W/2, H-50],
   '26-down':  [25, 'up',   W/2, 50],
+
+  // Level 5: Ancient City Temple
+  // Layout: 27(start) → 28 → 29 → locked → 30 ~teleport~ 31 → 32 ~teleport~ 33 ~teleport~ 34 → 35(boss)
+  '27-left':  [28, 'right', W-50, H/2],
+  '28-right': [27, 'left',  50,   H/2],
+  '28-up':    [29, 'down',  W/2,  H-50],
+  '29-down':  [28, 'up',    W/2,  50],
+  '29-up':    [30, 'down',  W/2,  H-50],
+  '30-down':  [29, 'up',    W/2,  50],
+  '31-up':    [32, 'down',  W/2,  H-50],
+  '32-down':  [31, 'up',    W/2,  50],
+  '34-up':    [35, 'down',  W/2,  H-50],
+  '35-down':  [34, 'up',    W/2,  50],
 };
+
+// Level layout: which rooms belong to each level, where Ezra starts,
+// and which overlay introduces it.
+const LEVELS = {
+  1: { firstRoom: 0,  lastRoom: 5,  startX: 320, startY: 360 },
+  2: { firstRoom: 6,  lastRoom: 11, startX: 320, startY: 360, overlay: 'levelTransition',  intro: 'The Shadow Temple awaits...' },
+  3: { firstRoom: 12, lastRoom: 19, startX: 320, startY: 360, overlay: 'levelTransition3', intro: 'The depths call to you...' },
+  4: { firstRoom: 20, lastRoom: 26, startX: 320, startY: 360, overlay: 'levelTransition4', intro: 'A spectrum of slimes awaits...' },
+  5: { firstRoom: 27, lastRoom: 35, startX: 540, startY: 400, overlay: 'levelTransition5', intro: 'Shhh... tiptoe through the city.' }
+};
+
+function levelForRoom(room) {
+  for (const n in LEVELS) {
+    if (room >= LEVELS[n].firstRoom && room <= LEVELS[n].lastRoom) return Number(n);
+  }
+  return 1;
+}
 
 // --- ROOM ENEMIES & ITEMS ---
 function spawnRoomEntities(roomIdx) {
@@ -2352,6 +3070,96 @@ function spawnRoomEntities(roomIdx) {
         {x:520,y:400,type:'heart'}
       );
       break;
+
+    // ========== LEVEL 5: ANCIENT CITY TEMPLE ==========
+    case 27:
+      // City Gate — one zombie
+      enemies.push(
+        {x:300,y:240,type:'zombie',hp:3,maxHp:3,vx:0,vy:0,timer:0}
+      );
+      items.push(
+        {x:200,y:160,type:'ancient_crystal'},
+        {x:420,y:110,type:'ancient_crystal'}
+      );
+      break;
+    case 28:
+      // Lower Hall — zombie and a sleepy mummy
+      enemies.push(
+        {x:320,y:170,type:'zombie',hp:3,maxHp:3,vx:0,vy:0,timer:40},
+        {x:320,y:370,type:'redead',hp:3,maxHp:3,vx:0,vy:0,timer:0,yawn:0}
+      );
+      items.push(
+        {x:220,y:300,type:'ancient_crystal'}
+      );
+      break;
+    case 29:
+      // Sleeper's Hall — key waits in the side alcove
+      enemies.push(
+        {x:320,y:200,type:'redead',hp:3,maxHp:3,vx:0,vy:0,timer:60,yawn:0}
+      );
+      items.push(
+        {x:570,y:224,type:'key'},
+        {x:320,y:360,type:'heart'},
+        {x:260,y:100,type:'ancient_crystal'}
+      );
+      break;
+    case 30:
+      // Upper Chamber — two zombies guard the teleporter
+      enemies.push(
+        {x:200,y:250,type:'zombie',hp:3,maxHp:3,vx:0,vy:0,timer:0},
+        {x:440,y:250,type:'zombie',hp:3,maxHp:3,vx:0,vy:0,timer:30}
+      );
+      items.push(
+        {x:150,y:350,type:'ancient_crystal'},
+        {x:490,y:350,type:'ancient_crystal'}
+      );
+      break;
+    case 31:
+      // Echo Hall — zombie and a sleepy mummy
+      enemies.push(
+        {x:240,y:150,type:'zombie',hp:3,maxHp:3,vx:0,vy:0,timer:0},
+        {x:400,y:220,type:'redead',hp:3,maxHp:3,vx:0,vy:0,timer:90,yawn:0}
+      );
+      items.push(
+        {x:420,y:110,type:'ancient_crystal'}
+      );
+      break;
+    case 32:
+      // Crystal Vault — no monsters, just treasure
+      items.push(
+        {x:120,y:80,type:'ancient_crystal'},
+        {x:520,y:80,type:'ancient_crystal'},
+        {x:320,y:150,type:'ancient_crystal'},
+        {x:320,y:300,type:'heart'}
+      );
+      break;
+    case 33:
+      // Shadow Floor — the Master Floor hides here
+      enemies.push(
+        {x:420,y:300,type:'floor_master',hp:4,maxHp:4,vx:0,vy:0,timer:0,upTimer:0,cooldown:60}
+      );
+      items.push(
+        {x:540,y:400,type:'ancient_crystal'},
+        {x:120,y:120,type:'heart'}
+      );
+      break;
+    case 34:
+      // Quiet Corridor — a breather before the boss
+      items.push(
+        {x:320,y:280,type:'heart'},
+        {x:320,y:120,type:'ancient_crystal'}
+      );
+      break;
+    case 35:
+      // The Warden's Hall (BOSS)
+      enemies.push(
+        {x:320,y:170,type:'warden',hp:30,maxHp:30,vx:0,vy:0,timer:0,phase:1,alert:0}
+      );
+      items.push(
+        {x:96,y:420,type:'heart'},
+        {x:544,y:420,type:'heart'}
+      );
+      break;
   }
   return { enemies, items };
 }
@@ -2362,7 +3170,7 @@ let gameFrame = 0;
 let currentLevel = 1;
 let levelTransitioning = false;
 let levelTransitionTarget = 0; // which level we're transitioning to
-let player = { x:320, y:360, dir:'up', hp:20, maxHp:20, keys:0, crystals:0, attacking:0, invuln:0, speed:2.5 };
+let player = { x:320, y:360, dir:'up', hp:20, maxHp:20, keys:0, crystals:0, attacking:0, invuln:0, speed:2.5, slow:0 };
 let currentRoom = 0;
 let rooms = buildRooms();
 let entities = spawnRoomEntities(0);
@@ -2373,10 +3181,16 @@ let gameWon = false;
 let shakeDur = 0;
 let fogParticles = [];
 let bubbleParticles = [];
+let sporeParticles = [];
+let projectiles = [];     // Warden's echo blasts
+let padLock = false;      // true while standing on the pad we just arrived on
+let flashTimer = 0;       // teleport flash
+let playerEntry = { x: 320, y: 360 }; // where Ezra entered the current room
 
 const keys_pressed = {};
 let touchDirs = {};
 let touchAttack = false;
+let padInput = {};        // current gamepad state (see pollGamepad)
 
 // Initialize fog for level 2 rooms
 function initFog() {
@@ -2407,8 +3221,23 @@ function initBubbles() {
   }
 }
 
+// Glowing spores drifting up through the Ancient City
+function initSpores() {
+  sporeParticles = [];
+  for (let i = 0; i < 26; i++) {
+    sporeParticles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      speed: 0.15 + Math.random() * 0.3,
+      phase: Math.random() * Math.PI * 2,
+      size: 1 + Math.floor(Math.random() * 2)
+    });
+  }
+}
+
 initFog();
 initBubbles();
+initSpores();
 
 // --- HUD ---
 function updateHUD() {
@@ -2421,14 +3250,17 @@ function updateHUD() {
   document.getElementById('hearts').textContent = hStr;
   document.getElementById('keys').textContent = '🗝️'.repeat(player.keys);
   document.getElementById('score').textContent = 'CRYSTALS: ' + player.crystals;
-  const names = ['Meadow','Forest','Lake','Cave','Dungeon','Boss Lair',
-                 'Temple Entry','Whisper Hall','Crypt','Shadow Maze','Gauntlet','Throne Room',
-                 'Tidal Entry','Coral Pass','Sunken Hall','Grotto','Reef Chamber','Deep Current','Abyss Gallery','Octomaw Lair'];
-  document.getElementById('room').textContent = names[currentRoom] || '';
+  document.getElementById('room').textContent = ROOM_NAMES[currentRoom] || '';
 }
 
+const ROOM_NAMES = ['Meadow','Forest','Lake','Cave','Dungeon','Boss Lair',
+  'Temple Entry','Whisper Hall','Crypt','Shadow Maze','Gauntlet','Throne Room',
+  'Tidal Entry','Coral Pass','Sunken Hall','Grotto','Reef Chamber','Deep Current','Abyss Gallery','Octomaw Lair',
+  'Prism Gate','Color Hall','Spectrum Hub','Key Chamber','Upper Hall','Prism Arena','Slime Throne',
+  'City Gate','Lower Hall','Sleeper Hall','Upper Chamber','Echo Hall','Crystal Vault','Shadow Floor','Quiet Hall','Warden Hall'];
+
 // --- COLLISION ---
-function isSolid(px, py, ignoreDoors) {
+function isSolid(px, py) {
   const c = Math.floor(px/TILE);
   const r = Math.floor(py/TILE);
   if (c<0||c>=COLS||r<0||r>=ROWS) {
@@ -2438,20 +3270,43 @@ function isSolid(px, py, ignoreDoors) {
     return t !== T.DOOR;
   }
   const t = rooms[currentRoom][r][c];
-  if (t===T.WALL||t===T.TREE||t===T.BUSH||t===T.WATER||t===T.LAVA||
-      t===T.SHADOW_WALL||t===T.VOID||t===T.TOMBSTONE||t===T.PURPLE_FIRE||t===T.BLOOD_POOL||
-      t===T.WATER_WALL||t===T.DEEP_WATER||t===T.CORAL||t===T.SEAWEED||
-      t===T.PRISM_WALL) return true;
+  if (SOLID_TILES.has(t)) return true;
   if (t===T.LOCKED) {
     if (player.keys > 0) {
       player.keys--;
-      rooms[currentRoom][r][c] = T.DOOR;
+      unlockDoor(r, c);
       addMsg('Door unlocked!');
       return false;
     }
     return true;
   }
   return false;
+}
+
+// One key opens the whole door (locked doors are two tiles wide)
+function unlockDoor(r, c) {
+  const map = rooms[currentRoom];
+  if (!map[r] || map[r][c] !== T.LOCKED) return;
+  map[r][c] = T.DOOR;
+  unlockDoor(r - 1, c); unlockDoor(r + 1, c);
+  unlockDoor(r, c - 1); unlockDoor(r, c + 1);
+}
+
+// Side-effect-free wall check for enemies (they can't use keys or doors)
+function isWallAt(px, py) {
+  const c = Math.floor(px/TILE);
+  const r = Math.floor(py/TILE);
+  if (c<1||c>=COLS-1||r<1||r>=ROWS-1) return true;
+  const t = rooms[currentRoom][r][c];
+  return SOLID_TILES.has(t) || t === T.LOCKED;
+}
+
+// Move an enemy, sliding along walls instead of passing through them
+function moveEnemyWithWalls(e, nx, ny, pad) {
+  const blocked = (x, y) => isWallAt(x-pad, y-pad) || isWallAt(x+pad, y-pad) ||
+                            isWallAt(x-pad, y+pad) || isWallAt(x+pad, y+pad);
+  if (!blocked(nx, e.y)) e.x = nx;
+  if (!blocked(e.x, ny)) e.y = ny;
 }
 
 function addMsg(txt) {
@@ -2488,11 +3343,17 @@ function checkRoomExit() {
     if(exitDir==='right') player.x=W-10;
     return;
   }
+  enterRoom(conn[0], conn[2], conn[3]);
+}
+
+// Move Ezra into a room (through a door or a teleporter)
+function enterRoom(roomIdx, x, y) {
   if (entities.enemies.length === 0) roomCleared[currentRoom] = true;
 
-  currentRoom = conn[0];
-  player.x = conn[2];
-  player.y = conn[3];
+  currentRoom = roomIdx;
+  player.x = x;
+  player.y = y;
+  playerEntry = { x, y };
 
   if (roomCleared[currentRoom]) {
     entities = { enemies: [], items: [] };
@@ -2500,84 +3361,96 @@ function checkRoomExit() {
     entities = spawnRoomEntities(currentRoom);
   }
   particles = [];
+  projectiles = [];
+  if (currentRoom === 34 && !roomCleared[34]) addMsg('Shhh... something big is sleeping.');
+}
+
+function playerTile() {
+  return { c: Math.floor(player.x / TILE), r: Math.floor(player.y / TILE) };
+}
+
+function onTeleporterTile() {
+  const { c, r } = playerTile();
+  return rooms[currentRoom][r] && rooms[currentRoom][r][c] === T.TELEPORTER;
+}
+
+// Step on a swirl to warp to the next part of the city. The pad you arrive
+// on stays quiet until you step off it, so you don't bounce straight back.
+function checkTeleporters() {
+  if (!onTeleporterTile()) { padLock = false; return; }
+  if (padLock) return;
+  const { c, r } = playerTile();
+  const dest = findTeleporterDest(currentRoom, c, r);
+  if (!dest) return;
+  spawnParticles(player.x, player.y, '#7af7ff', 14);
+  enterRoom(dest.room, dest.x, dest.y);
+  padLock = true;
+  flashTimer = 20;
+  spawnParticles(player.x, player.y, '#7af7ff', 14);
+  spawnParticles(player.x, player.y, '#b48cff', 10);
 }
 
 // --- LEVEL TRANSITIONS ---
-function startLevel2() {
+function startLevel(n) {
   levelTransitioning = true;
-  levelTransitionTarget = 2;
-  currentLevel = 2;
-  document.getElementById('levelTransition').style.display = 'flex';
+  levelTransitionTarget = n;
+  currentLevel = n;
+  document.getElementById(LEVELS[n].overlay).style.display = 'flex';
 }
 
-function continueToLevel2() {
+function continueToLevel(n) {
+  const lvl = LEVELS[n];
   levelTransitioning = false;
   levelTransitionTarget = 0;
-  document.getElementById('levelTransition').style.display = 'none';
-  currentRoom = 6;
-  player.x = 320;
-  player.y = 360;
+  if (lvl.overlay) document.getElementById(lvl.overlay).style.display = 'none';
+  currentLevel = n;
+  currentRoom = lvl.firstRoom;
+  player.x = lvl.startX;
+  player.y = lvl.startY;
+  playerEntry = { x: lvl.startX, y: lvl.startY };
   player.hp = player.maxHp;
   player.invuln = 60;
-  entities = spawnRoomEntities(6);
+  player.slow = 0;
+  entities = spawnRoomEntities(lvl.firstRoom);
   particles = [];
+  projectiles = [];
   messages = [];
-  addMsg('The Shadow Temple awaits...');
-  updateHUD();
-}
-
-function startLevel3() {
-  levelTransitioning = true;
-  levelTransitionTarget = 3;
-  currentLevel = 3;
-  document.getElementById('levelTransition3').style.display = 'flex';
-}
-
-function continueToLevel3() {
-  levelTransitioning = false;
-  levelTransitionTarget = 0;
-  document.getElementById('levelTransition3').style.display = 'none';
-  currentRoom = 12;
-  player.x = 320;
-  player.y = 360;
-  player.hp = player.maxHp;
-  player.invuln = 60;
-  entities = spawnRoomEntities(12);
-  particles = [];
-  messages = [];
-  addMsg('The depths call to you...');
-  updateHUD();
-}
-
-function startLevel4() {
-  levelTransitioning = true;
-  levelTransitionTarget = 4;
-  currentLevel = 4;
-  document.getElementById('levelTransition4').style.display = 'flex';
-}
-
-function continueToLevel4() {
-  levelTransitioning = false;
-  levelTransitionTarget = 0;
-  document.getElementById('levelTransition4').style.display = 'none';
-  currentRoom = 20;
-  player.x = 320;
-  player.y = 360;
-  player.hp = player.maxHp;
-  player.invuln = 60;
-  entities = spawnRoomEntities(20);
-  particles = [];
-  messages = [];
-  addMsg('A spectrum of slimes awaits...');
+  if (lvl.intro) addMsg(lvl.intro);
   updateHUD();
 }
 
 function handleLevelTransitionInput() {
-  if (!levelTransitioning) return false;
-  if (levelTransitionTarget === 2) { continueToLevel2(); return true; }
-  if (levelTransitionTarget === 3) { continueToLevel3(); return true; }
-  if (levelTransitionTarget === 4) { continueToLevel4(); return true; }
-  return false;
+  if (!levelTransitioning || !levelTransitionTarget) return false;
+  continueToLevel(levelTransitionTarget);
+  return true;
+}
+
+// --- DAMAGE ---
+function hurtPlayer(dmg) {
+  player.hp -= dmg;
+  player.invuln = 60;
+  shakeDur = 6;
+  spawnParticles(player.x, player.y, '#ff0000', 8);
+  rumble(0.5, 180);
+  if (player.hp <= 0) playerDefeated();
+}
+
+// Back to the start of the current level with full health
+function playerDefeated() {
+  const lvl = LEVELS[currentLevel];
+  player.hp = player.maxHp;
+  player.slow = 0;
+  player.x = lvl.startX;
+  player.y = lvl.startY;
+  playerEntry = { x: lvl.startX, y: lvl.startY };
+  currentRoom = lvl.firstRoom;
+  for (const k in roomCleared) {
+    if (levelForRoom(Number(k)) === currentLevel) delete roomCleared[k];
+  }
+  rooms = buildRooms();
+  entities = spawnRoomEntities(currentRoom);
+  projectiles = [];
+  addMsg('Ezra fell... Try again!');
 }
 
 // --- SWORD HITBOX ---
@@ -2602,14 +3475,18 @@ function update() {
 
   // Player movement
   let dx=0, dy=0;
-  if (keys_pressed['ArrowUp']||keys_pressed['KeyW']||touchDirs.up) { dy=-1; player.dir='up'; }
-  if (keys_pressed['ArrowDown']||keys_pressed['KeyS']||touchDirs.down) { dy=1; player.dir='down'; }
-  if (keys_pressed['ArrowLeft']||keys_pressed['KeyA']||touchDirs.left) { dx=-1; player.dir='left'; }
-  if (keys_pressed['ArrowRight']||keys_pressed['KeyD']||touchDirs.right) { dx=1; player.dir='right'; }
+  if (keys_pressed['ArrowUp']||keys_pressed['KeyW']||touchDirs.up||padInput.up) { dy=-1; player.dir='up'; }
+  if (keys_pressed['ArrowDown']||keys_pressed['KeyS']||touchDirs.down||padInput.down) { dy=1; player.dir='down'; }
+  if (keys_pressed['ArrowLeft']||keys_pressed['KeyA']||touchDirs.left||padInput.left) { dx=-1; player.dir='left'; }
+  if (keys_pressed['ArrowRight']||keys_pressed['KeyD']||touchDirs.right||padInput.right) { dx=1; player.dir='right'; }
+  const playerMoving = dx !== 0 || dy !== 0;
 
   if (dx&&dy){dx*=0.707;dy*=0.707;}
-  const nx = player.x + dx*player.speed;
-  const ny = player.y + dy*player.speed;
+  // A sleepy mummy's yawn makes Ezra drowsy (slower) for a moment
+  if (player.slow > 0) player.slow--;
+  const spd = player.speed * (player.slow > 0 ? 0.55 : 1);
+  const nx = player.x + dx*spd;
+  const ny = player.y + dy*spd;
   const pad = 8;
   if (!isSolid(nx-pad,player.y-pad)&&!isSolid(nx+pad,player.y-pad)&&
       !isSolid(nx-pad,player.y+pad)&&!isSolid(nx+pad,player.y+pad)) player.x=nx;
@@ -2618,7 +3495,7 @@ function update() {
 
   // Attacking
   if (player.attacking > 0) player.attacking--;
-  if ((keys_pressed['Space']||keys_pressed['KeyX']||touchAttack) && player.attacking===0) {
+  if ((keys_pressed['Space']||keys_pressed['KeyX']||touchAttack||padInput.attack) && player.attacking===0) {
     player.attacking = 15;
   }
 
@@ -2629,7 +3506,7 @@ function update() {
   if (player.attacking === 14) {
     const sr = getSwordRect();
     entities.enemies.forEach(e => {
-      const hitSize = (e.type === 'king_boo' || e.type === 'octomaw' || e.type === 'king_slime') ? 40 : 14;
+      const hitSize = isBigBoss(e.type) ? 40 : 14;
       const er = {x:e.x-hitSize,y:e.y-hitSize,w:hitSize*2,h:hitSize*2};
       if (rectsOverlap(sr,er)) {
         e.hp--;
@@ -2715,26 +3592,47 @@ function update() {
           }
         }
 
+        // Warden phase transitions
+        if (e.type === 'warden') {
+          spawnParticles(e.x, e.y, '#4ff3e6', 8);
+          e.alert = 100; // getting bonked is loud!
+          if (e.hp <= 20 && e.phase === 1) {
+            e.phase = 2;
+            addMsg('The Warden wakes up grumpy!');
+            entities.enemies.push(
+              {x:120,y:120,type:'zombie',hp:2,maxHp:2,vx:0,vy:0,timer:0},
+              {x:520,y:120,type:'zombie',hp:2,maxHp:2,vx:0,vy:0,timer:20}
+            );
+          }
+          if (e.hp <= 10 && e.phase === 2) {
+            e.phase = 3;
+            addMsg('The Warden calls for help!');
+            entities.enemies.push(
+              {x:120,y:380,type:'redead',hp:2,maxHp:2,vx:0,vy:0,timer:0,yawn:0},
+              {x:520,y:380,type:'zombie',hp:2,maxHp:2,vx:0,vy:0,timer:0}
+            );
+          }
+        }
+
         if (e.hp <= 0) {
           spawnParticles(e.x,e.y,'#ff4444',12);
           if (e.type === 'boss' && currentLevel === 1) {
             addMsg('The darkness calls from below...');
-            setTimeout(() => startLevel2(), 1500);
+            setTimeout(() => startLevel(2), 1500);
           }
           if (e.type === 'king_boo') {
             addMsg('The depths beckon you deeper...');
             spawnParticles(e.x, e.y, '#dd44ff', 30);
-            setTimeout(() => startLevel3(), 1500);
+            setTimeout(() => startLevel(3), 1500);
           }
           if (e.type === 'octomaw') {
             addMsg('A colorful glow rises from below...');
             spawnParticles(e.x, e.y, '#44ddff', 30);
             spawnParticles(e.x, e.y, '#ffffff', 20);
             spawnParticles(e.x, e.y, '#ff88aa', 15);
-            setTimeout(() => startLevel4(), 1500);
+            setTimeout(() => startLevel(4), 1500);
           }
           if (e.type === 'king_slime') {
-            gameWon = true;
             spawnParticles(e.x, e.y, '#dd3344', 20);
             spawnParticles(e.x, e.y, '#ee8822', 20);
             spawnParticles(e.x, e.y, '#eedd33', 20);
@@ -2743,6 +3641,17 @@ function update() {
             spawnParticles(e.x, e.y, '#5533aa', 20);
             spawnParticles(e.x, e.y, '#aa44cc', 20);
             addMsg('THE KING SLIME IS DEFEATED!');
+            addMsg('Something stirs far below...');
+            setTimeout(() => startLevel(5), 2000);
+          }
+          if (e.type === 'warden') {
+            gameWon = true;
+            entities.enemies.forEach(o => { o.hp = 0; });
+            projectiles = [];
+            spawnParticles(e.x, e.y, '#4ff3e6', 40);
+            spawnParticles(e.x, e.y, '#ffffff', 20);
+            spawnParticles(e.x, e.y, '#b48cff', 20);
+            messages = []; // the victory screen says it all
           }
         }
       }
@@ -2953,6 +3862,76 @@ function update() {
         e.y += Math.sin(ang) * spd + Math.sin(e.timer * 0.11) * 2.0;
         if (e.timer % 8 === 0) spawnParticles(e.x, e.y, '#ff66ff', 2);
       }
+
+    // ========== ANCIENT CITY TEMPLE ENEMY AI ==========
+    } else if (e.type === 'zombie') {
+      // Shuffles toward Ezra when close, otherwise wanders
+      const dist = Math.hypot(player.x - e.x, player.y - e.y);
+      if (dist < 260) {
+        const ang = Math.atan2(player.y - e.y, player.x - e.x);
+        const lurch = 0.45 + Math.abs(Math.sin(e.timer * 0.08)) * 0.35;
+        moveEnemyWithWalls(e, e.x + Math.cos(ang) * lurch, e.y + Math.sin(ang) * lurch, 10);
+      } else {
+        if (e.timer % 120 === 0) {
+          const a = Math.random() * Math.PI * 2;
+          e.vx = Math.cos(a) * 0.4; e.vy = Math.sin(a) * 0.4;
+        }
+        moveEnemyWithWalls(e, e.x + e.vx, e.y + e.vy, 10);
+      }
+    } else if (e.type === 'redead') {
+      // Snoozes until Ezra gets close, then shuffles slowly and yawns
+      const dist = Math.hypot(player.x - e.x, player.y - e.y);
+      if (e.yawn > 0) {
+        e.yawn--;
+        if (e.yawn % 10 === 0) spawnParticles(e.x, e.y - 14, '#9ff7ff', 1);
+      } else if (dist < 170) {
+        const ang = Math.atan2(player.y - e.y, player.x - e.x);
+        moveEnemyWithWalls(e, e.x + Math.cos(ang) * 0.4, e.y + Math.sin(ang) * 0.4, 10);
+        if (e.timer % 200 === 0 && dist < 130) {
+          e.yawn = 50;
+          if (player.slow <= 0) addMsg('*YAWN* Ezra feels sleepy...');
+          player.slow = 100;
+        }
+      }
+    } else if (e.type === 'floor_master') {
+      // Hides as a shadow, pops up when Ezra is near, chases, then sinks again
+      const dist = Math.hypot(player.x - e.x, player.y - e.y);
+      if (e.upTimer > 0) {
+        e.upTimer--;
+        const ang = Math.atan2(player.y - e.y, player.x - e.x);
+        moveEnemyWithWalls(e, e.x + Math.cos(ang) * 1.2, e.y + Math.sin(ang) * 1.2, 10);
+        if (e.upTimer === 0) e.cooldown = 90;
+      } else if (e.cooldown > 0) {
+        e.cooldown--;
+        // Slide slowly as a shadow
+        const ang = Math.atan2(player.y - e.y, player.x - e.x);
+        moveEnemyWithWalls(e, e.x + Math.cos(ang) * 0.3, e.y + Math.sin(ang) * 0.3, 10);
+      } else if (dist < 110) {
+        e.upTimer = 160;
+        spawnParticles(e.x, e.y, '#4b3a6b', 10);
+      }
+    } else if (e.type === 'warden') {
+      // Can't see — it LISTENS. Moving makes noise; standing still calms it.
+      if (playerMoving) e.alert = Math.min(100, e.alert + 1.2);
+      else e.alert = Math.max(0, e.alert - 1.5);
+      const ang = Math.atan2(player.y - e.y, player.x - e.x);
+      const phase = e.phase || 1;
+      let spd = 0.2 + (e.alert / 100) * (phase === 1 ? 1.0 : phase === 2 ? 1.3 : 1.6);
+      if (e.alert < 25) {
+        // Lost track of Ezra: wander and sniff around
+        moveEnemyWithWalls(e, e.x + Math.cos(e.timer * 0.02) * 0.4, e.y + Math.sin(e.timer * 0.017) * 0.3, 26);
+      } else {
+        moveEnemyWithWalls(e, e.x + Math.cos(ang) * spd, e.y + Math.sin(ang) * spd, 26);
+      }
+      // From phase 2 on it sends out slow echo blasts (dodge them!)
+      const every = phase === 2 ? 150 : 110;
+      if (phase >= 2 && e.alert > 40 && e.timer % every === 0) {
+        const shots = phase === 3 ? [-0.35, 0, 0.35] : [0];
+        shots.forEach(o => projectiles.push({
+          x: e.x, y: e.y, vx: Math.cos(ang + o) * 2.0, vy: Math.sin(ang + o) * 2.0, life: 240
+        }));
+        shakeDur = 4;
+      }
     }
 
     // Keep in bounds
@@ -2961,55 +3940,49 @@ function update() {
 
     // Damage player
     if (player.invuln===0) {
-      const hitDist = (e.type === 'king_boo' || e.type === 'octomaw' || e.type === 'king_slime') ? 36 : 22;
+      const hitDist = isBigBoss(e.type) ? 36 : 22;
       const dist = Math.hypot(player.x-e.x, player.y-e.y);
       if (dist < hitDist) {
-        const dmg = (e.type === 'king_boo' || e.type === 'octomaw' || e.type === 'king_slime') ? 2 : 1;
-        player.hp -= dmg;
-        player.invuln = 60;
-        shakeDur = 6;
-        spawnParticles(player.x, player.y, '#ff0000', 8);
-        if (player.hp <= 0) {
-          player.hp = player.maxHp;
-          if (currentLevel === 1) {
-            player.x = 320; player.y = 360;
-            currentRoom = 0;
-          } else if (currentLevel === 2) {
-            player.x = 320; player.y = 360;
-            currentRoom = 6;
-          } else if (currentLevel === 3) {
-            player.x = 320; player.y = 360;
-            currentRoom = 12;
-          } else {
-            player.x = 320; player.y = 360;
-            currentRoom = 20;
+        if (e.type === 'floor_master') {
+          // Only grabs when popped up — and it just carries Ezra back
+          // to where Ezra came into the room (no damage)
+          if (e.upTimer > 0) {
+            spawnParticles(player.x, player.y, '#4b3a6b', 14);
+            player.x = playerEntry.x;
+            player.y = playerEntry.y;
+            player.invuln = 60;
+            padLock = onTeleporterTile();
+            e.upTimer = 0;
+            e.cooldown = 120;
+            flashTimer = 12;
+            addMsg('Whoosh! Back to the start!');
           }
-          entities = spawnRoomEntities(currentRoom);
-          // Clear rooms for current level only
-          if (currentLevel === 1) {
-            for (let k in roomCleared) { if (parseInt(k) < 6) delete roomCleared[k]; }
-          } else if (currentLevel === 2) {
-            for (let k in roomCleared) { const ki=parseInt(k); if (ki >= 6 && ki < 12) delete roomCleared[k]; }
-          } else if (currentLevel === 3) {
-            for (let k in roomCleared) { const ki=parseInt(k); if (ki >= 12 && ki < 20) delete roomCleared[k]; }
-          } else {
-            for (let k in roomCleared) { if (parseInt(k) >= 20) delete roomCleared[k]; }
-          }
-          rooms = buildRooms();
-          addMsg('Ezra fell... Try again!');
+        } else {
+          hurtPlayer(isBigBoss(e.type) ? 2 : 1);
         }
       }
     }
   });
 
+  // Echo blasts
+  projectiles.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.life--;
+    if (isWallAt(p.x, p.y)) p.life = 0;
+    if (p.life > 0 && player.invuln === 0 && Math.hypot(player.x - p.x, player.y - p.y) < 14) {
+      p.life = 0;
+      hurtPlayer(1);
+    }
+  });
+  projectiles = projectiles.filter(p => p.life > 0);
+
   // Item pickup
+  const CRYSTAL_COLORS = { crystal:'#66ddff', shadow_crystal:'#bb66ff', water_crystal:'#44ddff', ancient_crystal:'#4ff3e6' };
   entities.items = entities.items.filter(item => {
     const dist = Math.hypot(player.x-item.x, player.y-item.y);
     if (dist < 20) {
-      if (item.type==='crystal' || item.type==='shadow_crystal' || item.type==='water_crystal') {
+      if (CRYSTAL_COLORS[item.type]) {
         player.crystals++;
-        const pColor = item.type==='shadow_crystal' ? '#bb66ff' : item.type==='water_crystal' ? '#44ddff' : '#66ddff';
-        spawnParticles(item.x, item.y, pColor, 8);
+        spawnParticles(item.x, item.y, CRYSTAL_COLORS[item.type], 8);
       }
       else if (item.type==='heart') { player.hp=Math.min(player.hp+2,player.maxHp); spawnParticles(item.x,item.y,'#ff4466',8); }
       else if (item.type==='key') { player.keys++; spawnParticles(item.x,item.y,'#ffcc00',8); addMsg('Got a key!'); }
@@ -3022,16 +3995,28 @@ function update() {
   particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.life--;});
   particles = particles.filter(p=>p.life>0);
 
+  const roomLevel = levelForRoom(currentRoom);
+
   // Update fog (shadow temple)
-  if (currentRoom >= 6 && currentRoom < 12) {
+  if (roomLevel === 2) {
     fogParticles.forEach(f => {
       f.x += f.speed;
       if (f.x > W + f.size) f.x = -f.size;
     });
   }
 
+  // Update spores (ancient city)
+  if (roomLevel === 5) {
+    sporeParticles.forEach(s => {
+      s.y -= s.speed;
+      s.x += Math.sin(s.phase + gameFrame * 0.02) * 0.2;
+      if (s.y < -4) { s.y = H + 4; s.x = Math.random() * W; }
+    });
+  }
+  if (flashTimer > 0) flashTimer--;
+
   // Update bubbles (water temple)
-  if (currentRoom >= 12) {
+  if (roomLevel === 3) {
     bubbleParticles.forEach(b => {
       b.y -= b.speed;
       b.x += Math.sin(b.wobble + gameFrame * 0.03) * 0.3;
@@ -3048,12 +4033,15 @@ function update() {
 
   // Room transitions
   checkRoomExit();
+  checkTeleporters();
   if(shakeDur>0) shakeDur--;
 
   updateHUD();
 }
 
 // --- DRAW ---
+const MESSAGE_COLORS = { 1: '#fff', 2: '#cc88ff', 3: '#44ddff', 4: '#ffdd66', 5: '#7af7ff' };
+
 function draw() {
   ctx.save();
   if (shakeDur > 0) {
@@ -3063,9 +4051,10 @@ function draw() {
   // Tiles
   const map = rooms[currentRoom];
   for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++) drawTile(c,r,map[r][c]);
+  const roomLevel = levelForRoom(currentRoom);
 
   // Shadow temple fog overlay
-  if (currentRoom >= 6 && currentRoom < 12) {
+  if (roomLevel === 2) {
     fogParticles.forEach(f => {
       ctx.globalAlpha = f.alpha;
       ctx.fillStyle = '#2a1840';
@@ -3077,7 +4066,7 @@ function draw() {
   }
 
   // Water temple bubble overlay
-  if (currentRoom >= 12) {
+  if (roomLevel === 3) {
     bubbleParticles.forEach(b => {
       ctx.globalAlpha = b.alpha;
       ctx.strokeStyle = '#66aacc';
@@ -3096,11 +4085,40 @@ function draw() {
   entities.items.forEach(i => drawItem(i.x, i.y, i.type, gameFrame));
 
   // Enemies
-  entities.enemies.forEach(e => drawEnemy(e.x, e.y, e.type, gameFrame, e.hp, e.maxHp));
+  entities.enemies.forEach(e => {
+    const state = e.type === 'redead' ? e.yawn
+                : e.type === 'floor_master' ? e.upTimer
+                : e.type === 'warden' ? e.alert : 0;
+    drawEnemy(e.x, e.y, e.type, gameFrame, e.hp, e.maxHp, state);
+  });
+
+  // Warden echo blasts
+  projectiles.forEach(p => {
+    const ang = Math.atan2(p.vy, p.vx);
+    ctx.strokeStyle = '#4ff3e6';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 3; i++) {
+      ctx.globalAlpha = 0.9 - i * 0.3;
+      ctx.beginPath();
+      ctx.arc(p.x - Math.cos(ang) * i * 7, p.y - Math.sin(ang) * i * 7, 9 - i * 2, ang - 1.1, ang + 1.1);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  });
 
   // Player
   if (player.invuln===0 || gameFrame%4<2) {
     drawPixelChar(player.x, player.y, player.dir, player.attacking>0, gameFrame);
+  }
+  // Drowsy "z"s while slowed by a yawn
+  if (player.slow > 0) {
+    ctx.fillStyle = '#9ff7ff';
+    ctx.font = '8px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.globalAlpha = 0.8;
+    ctx.fillText('z', player.x + 12, player.y - 18 - (gameFrame % 40) / 8);
+    ctx.fillText('Z', player.x + 18, player.y - 26 - ((gameFrame + 20) % 40) / 8);
+    ctx.globalAlpha = 1;
   }
 
   // Particles
@@ -3112,7 +4130,7 @@ function draw() {
   ctx.globalAlpha = 1;
 
   // Vignette for shadow temple rooms
-  if (currentRoom >= 6 && currentRoom < 12) {
+  if (roomLevel === 2) {
     const grad = ctx.createRadialGradient(W/2, H/2, 100, W/2, H/2, 380);
     grad.addColorStop(0, 'rgba(0,0,0,0)');
     grad.addColorStop(1, 'rgba(10,5,20,0.55)');
@@ -3121,7 +4139,7 @@ function draw() {
   }
 
   // Water temple vignette (blue tint)
-  if (currentRoom >= 12) {
+  if (roomLevel === 3) {
     const grad = ctx.createRadialGradient(W/2, H/2, 120, W/2, H/2, 400);
     grad.addColorStop(0, 'rgba(0,0,0,0)');
     grad.addColorStop(1, 'rgba(5,15,35,0.5)');
@@ -3141,10 +4159,33 @@ function draw() {
     ctx.globalAlpha = 1;
   }
 
+  // Ancient City: drifting spores and a deep dark vignette
+  if (roomLevel === 5) {
+    sporeParticles.forEach(sp => {
+      ctx.globalAlpha = 0.35 + Math.sin(sp.phase + gameFrame * 0.05) * 0.25;
+      ctx.fillStyle = '#4ff3e6';
+      ctx.fillRect(sp.x, sp.y, sp.size + 1, sp.size + 1);
+    });
+    ctx.globalAlpha = 1;
+    const grad = ctx.createRadialGradient(player.x, player.y, 90, player.x, player.y, 420);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(2,8,14,0.6)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Teleport flash
+  if (flashTimer > 0) {
+    ctx.globalAlpha = flashTimer / 30;
+    ctx.fillStyle = '#b8fff8';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+  }
+
   // Messages
   messages.forEach((m, i) => {
     ctx.globalAlpha = Math.min(1, m.timer/30);
-    ctx.fillStyle = currentRoom >= 12 ? '#44ddff' : currentRoom >= 6 ? '#cc88ff' : '#fff';
+    ctx.fillStyle = MESSAGE_COLORS[roomLevel] || '#fff';
     ctx.font = '14px "Press Start 2P", monospace';
     ctx.textAlign = 'center';
     ctx.strokeStyle = '#000';
@@ -3156,11 +4197,11 @@ function draw() {
 
   // Win screen
   if (gameWon) {
-    ctx.fillStyle = 'rgba(20,5,35,0.85)';
+    ctx.fillStyle = 'rgba(4,12,20,0.88)';
     ctx.fillRect(0,0,W,H);
     // Rainbow VICTORY title — draw each letter in a different color
     const victoryText = 'VICTORY!';
-    const rainbowColors = ['#dd3344','#ee8822','#eedd33','#33cc55','#3366dd','#5533aa','#aa44cc','#dd3344'];
+    const rainbowColors = ['#4ff3e6','#5ef3ff','#7af7ff','#b48cff','#9a5cff','#7af7ff','#5ef3ff','#4ff3e6'];
     ctx.font = '24px "Press Start 2P", monospace';
     ctx.textAlign = 'center';
     ctx.strokeStyle = '#000';
@@ -3180,28 +4221,35 @@ function draw() {
     ctx.fillStyle = '#fff';
     ctx.font = '11px "Press Start 2P", monospace';
     ctx.lineWidth = 3;
-    ctx.strokeText('The King Slime has been defeated.', W/2, H/2);
-    ctx.fillText('The King Slime has been defeated.', W/2, H/2);
-    ctx.strokeText('The Rainbow Temple shines bright.', W/2, H/2+22);
-    ctx.fillText('The Rainbow Temple shines bright.', W/2, H/2+22);
+    ctx.strokeText('The Warden has been defeated.', W/2, H/2);
+    ctx.fillText('The Warden has been defeated.', W/2, H/2);
+    ctx.strokeText('The Ancient City sleeps soundly.', W/2, H/2+22);
+    ctx.fillText('The Ancient City sleeps soundly.', W/2, H/2+22);
     ctx.strokeText('The shattered crystal is whole.', W/2, H/2+44);
     ctx.fillText('The shattered crystal is whole.', W/2, H/2+44);
     ctx.fillStyle = '#ffcc00';
     ctx.strokeText('Crystals: '+player.crystals, W/2, H/2+72);
     ctx.fillText('Crystals: '+player.crystals, W/2, H/2+72);
     ctx.fillStyle = '#aaa';
-    ctx.strokeText('Press R to play again', W/2, H/2+100);
-    ctx.fillText('Press R to play again', W/2, H/2+100);
+    ctx.strokeText('Press R, Start or tap to play again', W/2, H/2+100);
+    ctx.fillText('Press R, Start or tap to play again', W/2, H/2+100);
   }
 
   ctx.restore();
 }
 
 // --- INPUT ---
+// "Confirm" = Enter, tap, or controller A/Start: starts the game,
+// continues past a level screen, or restarts after winning.
+function confirmPressed() {
+  if (!gameStarted) { startGame(); return; }
+  if (levelTransitioning) { handleLevelTransitionInput(); return; }
+  if (gameWon) resetGame();
+}
+
 window.addEventListener('keydown', e => {
   keys_pressed[e.code] = true;
-  if (e.code==='Enter' && !gameStarted) startGame();
-  if (e.code==='Enter' && levelTransitioning) handleLevelTransitionInput();
+  if (e.code==='Enter' && !e.repeat) confirmPressed();
   if (e.code==='KeyR' && gameWon) resetGame();
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
 });
@@ -3228,16 +4276,60 @@ document.getElementById('titleScreen').addEventListener('click', () => {
   if (!gameStarted) startGame();
 });
 
-document.getElementById('levelTransition').addEventListener('click', () => {
-  if (levelTransitioning && levelTransitionTarget === 2) handleLevelTransitionInput();
-});
+for (const n in LEVELS) {
+  if (!LEVELS[n].overlay) continue;
+  document.getElementById(LEVELS[n].overlay).addEventListener('click', () => {
+    if (levelTransitioning && levelTransitionTarget === Number(n)) handleLevelTransitionInput();
+  });
+}
 
-document.getElementById('levelTransition3').addEventListener('click', () => {
-  if (levelTransitioning && levelTransitionTarget === 3) handleLevelTransitionInput();
-});
+// Tap the game after winning to play again (phones/tablets have no R key)
+canvas.addEventListener('click', () => { if (gameWon) resetGame(); });
 
-document.getElementById('levelTransition4').addEventListener('click', () => {
-  if (levelTransitioning && levelTransitionTarget === 4) handleLevelTransitionInput();
+// --- GAMEPAD (Xbox / XInput and other "standard" controllers) ---
+// Left stick or D-pad moves, A/X/RT attacks, A or Start confirms.
+const STICK_DEADZONE = 0.4;
+let padPrevConfirm = false;
+let activePadIndex = null;
+
+function pollGamepad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  let gp = null;
+  for (const p of pads) { if (p && p.connected) { gp = p; break; } }
+  if (!gp) { padInput = {}; padPrevConfirm = false; activePadIndex = null; return; }
+  activePadIndex = gp.index;
+  const btn = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+  const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+  padInput = {
+    up:    ay < -STICK_DEADZONE || btn(12),
+    down:  ay >  STICK_DEADZONE || btn(13),
+    left:  ax < -STICK_DEADZONE || btn(14),
+    right: ax >  STICK_DEADZONE || btn(15),
+    attack: btn(0) || btn(2) || btn(7)
+  };
+  // Confirm fires once per press, not every frame it is held
+  const confirm = btn(0) || btn(9);
+  if (confirm && !padPrevConfirm && (!gameStarted || levelTransitioning || gameWon)) confirmPressed();
+  padPrevConfirm = confirm;
+}
+
+// Short controller rumble when Ezra gets hurt (ignored where unsupported)
+function rumble(strength, ms) {
+  if (activePadIndex === null || !navigator.getGamepads) return;
+  const gp = navigator.getGamepads()[activePadIndex];
+  const act = gp && gp.vibrationActuator;
+  if (act && act.playEffect) {
+    act.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength }).catch(() => {});
+  }
+}
+
+window.addEventListener('gamepadconnected', e => {
+  document.getElementById('padStatus').textContent = 'CONTROLLER CONNECTED!';
+  if (gameStarted) addMsg('Controller connected!');
+});
+window.addEventListener('gamepaddisconnected', () => {
+  document.getElementById('padStatus').textContent = '';
+  if (gameStarted) addMsg('Controller disconnected');
 });
 
 // --- GAME LOOP ---
@@ -3251,6 +4343,7 @@ let lastFrameTime = 0;
 let updateAccumulator = 0;
 
 function gameLoop(now) {
+  pollGamepad();
   if (!lastFrameTime) lastFrameTime = now;
   let frameTime = now - lastFrameTime;
   lastFrameTime = now;
@@ -3279,6 +4372,9 @@ function startGame() {
   if (isMobile()) document.getElementById('mobileControls').style.display = 'block';
   addMsg('Find the shattered crystal!');
   updateHUD();
+  // Jump straight to a level for testing/practice: ?level=5
+  const jump = Number(new URLSearchParams(location.search).get('level'));
+  if (LEVELS[jump] && jump > 1) continueToLevel(jump);
 }
 
 function resetGame() {
@@ -3286,12 +4382,15 @@ function resetGame() {
   levelTransitioning = false;
   levelTransitionTarget = 0;
   currentLevel = 1;
-  player = { x:320, y:360, dir:'up', hp:20, maxHp:20, keys:0, crystals:0, attacking:0, invuln:0, speed:2.5 };
+  player = { x:320, y:360, dir:'up', hp:20, maxHp:20, keys:0, crystals:0, attacking:0, invuln:0, speed:2.5, slow:0 };
   currentRoom = 0;
   rooms = buildRooms();
   entities = spawnRoomEntities(0);
   roomCleared = {};
   particles = [];
+  projectiles = [];
+  padLock = false;
+  playerEntry = { x: 320, y: 360 };
   messages = [];
   addMsg('A new adventure begins!');
 }
