@@ -287,6 +287,37 @@
     animation: blink 1s infinite;
   }
 
+  /* Shared layout for the Level 6-8 overlays (colours are set per level below) */
+  .level-overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 150;
+    font-family: 'Press Start 2P', monospace;
+    text-align: center;
+  }
+  .level-overlay h2 { font-size: 20px; margin-bottom: 12px; line-height: 1.5; }
+  .level-overlay .level-subtitle { font-size: 10px; margin-bottom: 40px; }
+  .level-overlay .level-prompt { font-size: 11px; color: #ccc; animation: blink 1s infinite; }
+
+  /* Level 6 transition overlay */
+  #levelTransition6 { background: rgba(28,10,6,0.96); }
+  #levelTransition6 h2 { color: #ffa33c; text-shadow: 2px 2px 0 #5a2b22, 0 0 20px #ff7a2e; }
+  #levelTransition6 .level-subtitle { color: #d9a07a; }
+
+  /* Level 7 transition overlay */
+  #levelTransition7 { background: rgba(4,6,14,0.97); }
+  #levelTransition7 h2 { color: #b9ffce; text-shadow: 2px 2px 0 #1f3a4a, 0 0 20px #6f7fd0; }
+  #levelTransition7 .level-subtitle { color: #8f9be0; }
+
+  /* Level 8 transition overlay */
+  #levelTransition8 { background: rgba(10,18,44,0.96); }
+  #levelTransition8 h2 { color: #ffd75e; text-shadow: 2px 2px 0 #7a4a1a, 0 0 20px #ff9d7a; }
+  #levelTransition8 .level-subtitle { color: #c4cfe4; }
+
   #titleScreen .controls-hint {
     font-family: 'Press Start 2P', monospace;
     font-size: 8px;
@@ -337,6 +368,24 @@
     <div class="level-prompt">PRESS ENTER OR TAP TO CONTINUE</div>
   </div>
 
+  <div id="levelTransition6" class="level-overlay">
+    <h2>LEVEL 6<br>THE NETHER TEMPLE</h2>
+    <div class="level-subtitle">~ Mind the Quills ~</div>
+    <div class="level-prompt">PRESS ENTER OR TAP TO CONTINUE</div>
+  </div>
+
+  <div id="levelTransition7" class="level-overlay">
+    <h2>LEVEL 7<br>THE DARKEST CAVE</h2>
+    <div class="level-subtitle">~ Who Turned Out the Lights? ~</div>
+    <div class="level-prompt">PRESS ENTER OR TAP TO CONTINUE</div>
+  </div>
+
+  <div id="levelTransition8" class="level-overlay">
+    <h2>LEVEL 8<br>THE END WORLD</h2>
+    <div class="level-subtitle">~ Everyone Wants a Rematch ~</div>
+    <div class="level-prompt">PRESS ENTER OR TAP TO CONTINUE</div>
+  </div>
+
   <div id="hud" style="display:none;">
     <div class="hud-left">
       <div id="hearts"></div>
@@ -380,7 +429,10 @@ const BIG_BOSSES = {
   king_boo:   { barColor: '#aa44ff', barOffset: 55 },
   octomaw:    { barColor: '#44aadd', barOffset: 60 },
   king_slime: { barColor: '#33cc55', barOffset: 50 },
-  warden:     { barColor: '#2fd6c8', barOffset: 62 }
+  warden:     { barColor: '#2fd6c8', barOffset: 62 },
+  threethorn: { barColor: '#dcae55', barOffset: 72 },
+  mitt:       { barColor: '#7f8fd8', barOffset: 52 },
+  cometfang:  { barColor: '#ff9d7a', barOffset: 62 }
 };
 function isBigBoss(type) { return !!BIG_BOSSES[type]; }
 
@@ -1327,6 +1379,8 @@ function drawEnemy(x, y, type, frame, hp, maxHp, state) {
     }
   }
 
+  if (LATE_ENEMY_ART[type]) LATE_ENEMY_ART[type](x, y, frame, state || {});
+
   // HP bar
   if (hp < maxHp) {
     const boss = BIG_BOSSES[type];
@@ -1338,6 +1392,245 @@ function drawEnemy(x, y, type, frame, hp, maxHp, state) {
     ctx.fillStyle = boss ? boss.barColor : '#ee3333';
     ctx.fillRect(barX, barY, barW * (hp/maxHp), 3);
   }
+}
+
+// --- LEVEL 6-8 ENEMY ART ---
+// Same arguments as drawEnemy, except "e" is the enemy itself (or {} in the credits).
+const oval = (x, y, rx, ry, color) => {
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+};
+const tri = (x1, y1, x2, y2, x3, y3, color) => {
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill();
+};
+
+const LATE_ENEMY_ART = {
+  // Cinderhog: a hedgehog with glowing quill tips. Curls up and rolls!
+  cinderhog(x, y, frame, e) {
+    oval(x, y + 12, 12, 3, 'rgba(0,0,0,0.3)');
+    const rolling = e.roll > 0;
+    ctx.save();
+    ctx.translate(x, y + (rolling ? 0 : 2));
+    if (rolling) ctx.rotate(frame * (e.roll > 45 ? 0.12 : 0.5));
+    const from = rolling ? 0 : Math.PI, n = rolling ? 14 : 9, span = rolling ? Math.PI * 2 : Math.PI;
+    for (let i = 0; i < n; i++) {
+      const a = from + (i + 0.5) * span / n;
+      tri(Math.cos(a - 0.2) * 9, Math.sin(a - 0.2) * 9, Math.cos(a) * 17, Math.sin(a) * 17, Math.cos(a + 0.2) * 9, Math.sin(a + 0.2) * 9, '#6b4a3f');
+      oval(Math.cos(a) * 15, Math.sin(a) * 15, 2, 2, '#ffa33c');
+    }
+    oval(0, 0, 11, 10, '#7d5748');
+    ctx.restore();
+    if (!rolling) {
+      const step = Math.sin(frame * 0.15) * 1.5;
+      ctx.fillStyle = '#f0d3a8';
+      ctx.fillRect(x - 7, y + 10 + step, 4, 4); ctx.fillRect(x + 3, y + 10 - step, 4, 4);
+      oval(x, y + 5, 8, 6, '#f0d3a8');
+      ctx.fillStyle = '#2a1a16';
+      ctx.fillRect(x - 5, y + 2, 2, 3); ctx.fillRect(x + 3, y + 2, 2, 3);
+      oval(x, y + 6, 2, 1.6, '#c2453d');
+      if (e.dizzy > 0) for (let i = 0; i < 3; i++) {
+        const a = frame * 0.12 + i * 2.1;
+        drawStarShape(x + Math.cos(a) * 13, y - 14 + Math.sin(a) * 4, 3, '#ffe08a', 0);
+      }
+    }
+  },
+
+  // Grumblecloud: a small cloud in a bad mood that drizzles embers
+  grumblecloud(x, y, frame, e) {
+    const cy = y + Math.sin(frame * 0.06) * 4;
+    oval(x, y + 18, 11, 3, 'rgba(0,0,0,0.25)');
+    ctx.fillStyle = '#ffb04a';
+    for (let i = 0; i < 3; i++) ctx.fillRect(x - 9 + i * 8, cy + 9 + (frame * 0.4 + i * 5) % 10, 2, 4);
+    const puff = e.puff > 0 ? '#c98a78' : '#8d8794';
+    oval(x - 10, cy + 2, 8, 7, puff); oval(x + 10, cy + 2, 8, 7, puff);
+    oval(x - 3, cy - 5, 9, 8, puff); oval(x + 6, cy - 3, 7, 7, puff);
+    oval(x, cy + 3, 12, 7, puff);
+    ctx.strokeStyle = '#3a3442'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - 8, cy - 4); ctx.lineTo(x - 2, cy - 1);
+    ctx.moveTo(x + 8, cy - 4); ctx.lineTo(x + 2, cy - 1);
+    ctx.stroke();
+    ctx.fillStyle = '#3a3442';
+    ctx.fillRect(x - 6, cy, 3, 3); ctx.fillRect(x + 3, cy, 3, 3);
+    if (e.puff > 0) oval(x, cy + 6, 3, 3, '#3a3442');
+    else { ctx.beginPath(); ctx.arc(x, cy + 8, 3, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+  },
+
+  // Lava Snail: hides in its shell, where nothing can hurt it
+  lava_snail(x, y, frame, e) {
+    const hidden = e.shell > 0, f = e.face || 1;
+    oval(x, y + 13, 13, 3, 'rgba(0,0,0,0.3)');
+    if (!hidden) {
+      oval(x + f * 2, y + 9, 15, 5, '#ff8a4a');
+      oval(x + f * 13, y + 3, 5, 6, '#ff8a4a');
+      const w = Math.sin(frame * 0.1) * 1.5;
+      ctx.fillStyle = '#ff8a4a';
+      ctx.fillRect(x + f * 11 - 1 + w, y - 9, 2, 8); ctx.fillRect(x + f * 16 - 1 + w, y - 8, 2, 8);
+      oval(x + f * 11 + w, y - 10, 2.5, 2.5, '#2a1a16'); oval(x + f * 16 + w, y - 9, 2.5, 2.5, '#2a1a16');
+    }
+    oval(x - f * 2, y + 1, 12, 11, '#3c9c94');
+    ctx.strokeStyle = '#d5f2dc'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < 22; i++) { const a = i * 0.5; ctx.lineTo(x - f * 2 + Math.cos(a) * i * 0.42, y + 1 + Math.sin(a) * i * 0.4); }
+    ctx.stroke();
+    if (hidden) { ctx.fillStyle = '#fff'; ctx.fillRect(x - 5, y + 8, 3, 2); ctx.fillRect(x + 2, y + 8, 3, 2); }
+  },
+
+  // Threethorn (Level 6 boss): a wilted three-headed thistle in a hopping pot
+  threethorn(x, y, frame, e) {
+    const hop = Math.abs(Math.sin(frame * 0.08)) * 5, by = y - hop, closed = e.bud > 0;
+    oval(x, y + 42, 28, 6, 'rgba(0,0,0,0.3)');
+    const heads = [[-34, -20, 0], [0, -38, 2], [34, -20, 4]];
+    heads.forEach(([hx, hy, ph]) => {
+      const sway = Math.sin(frame * 0.05 + ph) * 4;
+      ctx.strokeStyle = '#7f8a55'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(x, by + 14); ctx.quadraticCurveTo(x + hx * 0.3, by + hy + 6, x + hx + sway, by + hy); ctx.stroke();
+      tri(x + hx * 0.4, by + hy * 0.4 + 8, x + hx * 0.4 + 9, by + hy * 0.4 + 2, x + hx * 0.4 + 2, by + hy * 0.4, '#a3ad6a');
+    });
+    heads.forEach(([hx, hy, ph]) => {
+      const cx = x + hx + Math.sin(frame * 0.05 + ph) * 4, cy = by + hy;
+      if (closed) {
+        // Petals shut tight: only a bomb pops them open
+        tri(cx - 12, cy + 8, cx, cy - 20, cx + 12, cy + 8, '#b88a3a');
+        tri(cx - 6, cy + 8, cx, cy - 20, cx + 6, cy + 8, '#dcae55');
+        oval(cx, cy + 8, 11, 5, '#7f8a55');
+      } else {
+        for (let i = 0; i < 9; i++) {
+          const a = i * Math.PI * 2 / 9 + Math.sin(frame * 0.03 + ph) * 0.2;
+          tri(cx + Math.cos(a - 0.3) * 8, cy + Math.sin(a - 0.3) * 8, cx + Math.cos(a) * 18, cy + Math.sin(a) * 18, cx + Math.cos(a + 0.3) * 8, cy + Math.sin(a + 0.3) * 8, i % 2 ? '#dcae55' : '#c98f3c');
+        }
+        oval(cx, cy, 11, 10, '#8f5a6b');
+        ctx.fillStyle = '#fff3d0';
+        ctx.fillRect(cx - 6, cy - 3, 4, 4); ctx.fillRect(cx + 2, cy - 3, 4, 4);
+        ctx.fillStyle = '#3a1f2a';
+        ctx.fillRect(cx - 5, cy - 1, 2, 2); ctx.fillRect(cx + 3, cy - 1, 2, 2);
+        oval(cx, cy + 5, 3, e.puff > 0 ? 3 : 1, '#3a1f2a');
+      }
+    });
+    // Cracked clay pot with a grumpy band-aid
+    ctx.fillStyle = '#c4683f';
+    ctx.beginPath(); ctx.moveTo(x - 24, by + 14); ctx.lineTo(x + 24, by + 14); ctx.lineTo(x + 17, by + 41); ctx.lineTo(x - 17, by + 41); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e08a58';
+    ctx.fillRect(x - 27, by + 9, 54, 8);
+    ctx.strokeStyle = '#7a3a22'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x + 6, by + 17); ctx.lineTo(x + 2, by + 25); ctx.lineTo(x + 8, by + 32); ctx.stroke();
+    ctx.fillStyle = '#f5dcb8';
+    ctx.fillRect(x - 13, by + 24, 14, 5);
+  },
+
+  // Scribble: a chalk doodle that came to life, from Ezra's drawing.
+  // Blinks around the cave. A golden one runs away and is full of crystals.
+  scribble(x, y, frame, e) { drawScribble(x, y, frame, '#6f7fd0', '#3b4488', '#b9ffce', e); },
+  gold_scribble(x, y, frame, e) { drawScribble(x, y, frame, '#ffd75e', '#b98a22', '#ffffff', e); },
+
+  // The Midnight Mitts (Level 7 boss): three giant knitted mittens
+  mitt(x, y, frame, e) {
+    const up = e.up !== false, wob = Math.sin(frame * 0.1) * 2;
+    if (!up) {
+      const shake = e.warn ? Math.sin(frame * 0.9) * 3 : 0;
+      oval(x + shake, y + 10, 32, 15, 'rgba(8,10,28,0.65)');
+      ctx.strokeStyle = e.warn ? '#ffd75e' : '#7f8fd8'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x + shake, y + 10, 32, 15, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ffd75e';
+      ctx.fillRect(x - 8 + shake, y + 7, 4, 4); ctx.fillRect(x + 5 + shake, y + 7, 4, 4);
+      return;
+    }
+    oval(x, y + 38, 28, 7, 'rgba(0,0,0,0.35)');
+    ctx.save(); ctx.translate(x, y); ctx.rotate(wob * 0.03); if (e.flip) ctx.scale(-1, 1);
+    oval(24, 2, 11, 15, '#3d4a94');                       // thumb
+    ctx.fillStyle = '#3d4a94';
+    ctx.beginPath(); ctx.roundRect(-22, -38, 42, 62, 20); ctx.fill();
+    ctx.strokeStyle = '#5868b8'; ctx.lineWidth = 2;        // knitted zigzags
+    for (let r = 0; r < 4; r++) {
+      ctx.beginPath();
+      for (let i = 0; i <= 8; i++) ctx.lineTo(-18 + i * 4.2, -24 + r * 13 + (i % 2) * 4);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = i % 2 ? '#f2ead8' : '#d8605a'; ctx.fillRect(-22, 22 + i * 5, 42, 5); }
+    oval(-9, -14, 6, 7, '#fff'); oval(8, -14, 6, 7, '#fff');
+    oval(-8, -12, 3, 4, '#1a1f40'); oval(9, -12, 3, 4, '#1a1f40');
+    drawStarShape(0, 6, 8, '#ffd75e', frame * 0.02);
+    ctx.restore();
+  },
+
+  // Cometfang (final boss): a coral dragon with golden horns and starry wings
+  cometfang(x, y, frame, e) {
+    const rest = e.mode === 'rest', flap = rest ? 0.15 : Math.sin(frame * (e.mode === 'dive' ? 0.4 : 0.12));
+    const shake = e.mode === 'windup' ? Math.sin(frame * 0.9) * 3 : 0;
+    x += shake;
+    oval(x, y + 48, 40, 8, 'rgba(0,0,0,0.3)');
+    // Comet tail
+    for (let i = 7; i >= 0; i--) {
+      const tx = x + Math.sin(frame * 0.06 + i * 0.5) * i * 4, ty = y - 12 - i * 8;
+      ctx.globalAlpha = 1 - i * 0.1;
+      oval(tx, ty, 13 - i * 1.3, 11 - i, i % 2 ? '#ffd9a0' : '#ff9d7a');
+    }
+    ctx.globalAlpha = 1;
+    // Wings, dark as night with little stars
+    for (const s of [-1, 1]) {
+      const tipY = y - 34 + flap * 26;
+      ctx.fillStyle = '#25356b';
+      ctx.beginPath();
+      ctx.moveTo(x + s * 14, y - 8); ctx.lineTo(x + s * 78, tipY);
+      ctx.lineTo(x + s * 70, tipY + 34); ctx.lineTo(x + s * 54, tipY + 26);
+      ctx.lineTo(x + s * 46, tipY + 46); ctx.lineTo(x + s * 32, tipY + 36); ctx.lineTo(x + s * 14, y + 14);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#ff9d7a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(x + s * 14, y - 6); ctx.lineTo(x + s * 78, tipY); ctx.stroke();
+      drawStarShape(x + s * 56, tipY + 16, 4, '#ffe08a', 0);
+      drawStarShape(x + s * 38, tipY + 24, 3, '#ffffff', 0);
+      drawStarShape(x + s * 66, tipY + 20, 2.5, '#ffffff', 0);
+    }
+    // Body
+    oval(x, y + 2, 20, 22, '#f07a5e');
+    oval(x, y + 6, 12, 16, '#ffe3bd');
+    // Golden horns, tall like in Ezra's drawing
+    tri(x - 16, y + 12, x - 24, y - 24, x - 5, y + 6, '#ffcf4a');
+    tri(x + 16, y + 12, x + 24, y - 24, x + 5, y + 6, '#ffcf4a');
+    // Head and snout
+    oval(x, y + 20, 19, 16, '#f58a6c');
+    oval(x, y + 29, 13, 9, '#ffb392');
+    if (rest) {
+      ctx.strokeStyle = '#3a1f2a'; ctx.lineWidth = 2;
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(x + s * 8, y + 16, 4, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke(); }
+      for (let i = 0; i < 3; i++) { const a = frame * 0.1 + i * 2.1; drawStarShape(x + Math.cos(a) * 26, y - 8 + Math.sin(a) * 8, 5, '#ffe08a', a); }
+    } else {
+      oval(x - 8, y + 16, 5, 6, '#fff'); oval(x + 8, y + 16, 5, 6, '#fff');
+      oval(x - 7, y + 18, 2.5, 3.5, '#1f4a5a'); oval(x + 7, y + 18, 2.5, 3.5, '#1f4a5a');
+    }
+    oval(x - 4, y + 27, 1.5, 1.5, '#a8432f'); oval(x + 4, y + 27, 1.5, 1.5, '#a8432f');
+    tri(x - 8, y + 34, x - 5, y + 41, x - 2, y + 35, '#fff');   // one snaggle tooth
+  }
+};
+
+function drawScribble(x, y, frame, line, body, eyes, e) {
+  const j = Math.floor(frame / 8);                 // redraw the squiggle now and then, like a flipbook
+  const bob = Math.sin(frame * 0.1) * 2, cy = y + bob;
+  oval(x, y + 14, 9, 3, 'rgba(0,0,0,0.3)');
+  ctx.globalAlpha = e.fade > 0 ? 0.4 : 1;
+  tri(x - 9, cy - 4, x - 12, cy - 25, x - 1, cy - 8, body);
+  tri(x + 9, cy - 4, x + 14, cy - 22, x + 1, cy - 8, body);
+  oval(x, cy, 11, 11, body);
+  ctx.strokeStyle = line; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i = 0; i < 30; i++) {
+    const a = i * 0.9 + j, r = 6 + ((i * 7 + j * 3) % 8);
+    ctx.lineTo(x + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+  ctx.moveTo(x - 9, cy - 4); ctx.lineTo(x - 12, cy - 25); ctx.lineTo(x - 1, cy - 8);
+  ctx.moveTo(x + 9, cy - 4); ctx.lineTo(x + 14, cy - 22); ctx.lineTo(x + 1, cy - 8);
+  ctx.stroke();
+  ctx.fillStyle = body;
+  ctx.fillRect(x - 6, cy + 10, 3, 4); ctx.fillRect(x + 3, cy + 10, 3, 4);
+  drawScribbleEyes(x, cy, eyes);
+  ctx.globalAlpha = 1;
+}
+
+function drawScribbleEyes(x, cy, color) {
+  oval(x - 4, cy - 1, 3.5, 4, color); oval(x + 5, cy - 1, 3.5, 4, color);
+  ctx.fillStyle = '#1a1f33';
+  ctx.fillRect(x - 4, cy - 1, 2, 3); ctx.fillRect(x + 5, cy - 1, 2, 3);
 }
 
 function drawItem(x, y, type, frame) {
@@ -1425,8 +1718,34 @@ function drawItem(x, y, type, frame) {
     ctx.fillRect(bx+8, by+6, 5, 2);
     ctx.fillStyle = '#c8fff8';
     ctx.fillRect(bx+6, by+3, 3, 4);
+  } else if (LATE_CRYSTALS[type]) {
+    const [main, dark, shine] = LATE_CRYSTALS[type];
+    ctx.globalAlpha = 0.25 + Math.sin(frame*0.09)*0.12;
+    ctx.fillStyle = main;
+    ctx.beginPath();
+    ctx.ellipse(bx+8, by+8, 11, 11, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.moveTo(bx+8, by);
+    ctx.lineTo(bx+14, by+6);
+    ctx.lineTo(bx+8, by+16);
+    ctx.lineTo(bx+2, by+6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = dark;
+    ctx.fillRect(bx+8, by+6, 5, 2);
+    ctx.fillStyle = shine;
+    ctx.fillRect(bx+6, by+3, 3, 4);
   }
 }
+
+// Level 6-8 crystals: [main, dark, shine]
+const LATE_CRYSTALS = {
+  ember_crystal: ['#ff9a3c', '#a8431f', '#fff0c0'],
+  void_crystal:  ['#9adf4a', '#3f7a1f', '#f4ffd0'],
+  star_crystal:  ['#ffd75e', '#b9822a', '#ffffff']
+};
 
 // --- TILE TYPES ---
 const T = {
@@ -1445,7 +1764,15 @@ const T = {
   ANCIENT_FLOOR: 31, ANCIENT_WALL: 32, GLOW_MOSS: 33, SPIRIT_LANTERN: 34,
   ANCIENT_PILLAR: 35, CHASM: 36, TELEPORTER: 37,
   // Secret areas: a cracked wall that a bomb can break open
-  CRACKED_WALL: 38
+  CRACKED_WALL: 38,
+  // Nether Temple tiles
+  NETHER_FLOOR: 39, NETHER_WALL: 40, EMBER_FLOOR: 41, BRAZIER: 42, NETHER_PILLAR: 43,
+  // Darkest Cave tiles
+  DARK_FLOOR: 44, CAVE_WALL: 45, CHALK_FLOOR: 46, GLOWCAP: 47, STALAGMITE: 48,
+  // End World tiles
+  END_FLOOR: 49, END_WALL: 50, STAR_FLOOR: 51, STAR_LAMP: 52, END_PILLAR: 53, STAR_VOID: 54,
+  // A gate that opens when the room's boss is beaten
+  SEALED: 55
 };
 
 // Tiles that block movement (LOCKED is handled separately, since a key opens it)
@@ -1455,16 +1782,19 @@ const SOLID_TILES = new Set([
   T.WATER_WALL, T.DEEP_WATER, T.CORAL, T.SEAWEED,
   T.PRISM_WALL,
   T.ANCIENT_WALL, T.SPIRIT_LANTERN, T.ANCIENT_PILLAR, T.CHASM,
-  T.CRACKED_WALL
+  T.CRACKED_WALL,
+  T.NETHER_WALL, T.BRAZIER, T.NETHER_PILLAR,
+  T.CAVE_WALL, T.GLOWCAP, T.STALAGMITE,
+  T.END_WALL, T.STAR_LAMP, T.END_PILLAR, T.STAR_VOID, T.SEALED
 ]);
 
 // Arrows fly over these (they block walking, but they are low)
 const ARROW_PASS_TILES = new Set([
-  T.WATER, T.LAVA, T.VOID, T.BLOOD_POOL, T.DEEP_WATER, T.CHASM
+  T.WATER, T.LAVA, T.VOID, T.BLOOD_POOL, T.DEEP_WATER, T.CHASM, T.STAR_VOID
 ]);
 
 // Each level's wall, drawn under the cracks of a cracked wall
-const LEVEL_WALL_TILE = { 1: T.WALL, 2: T.SHADOW_WALL, 3: T.WATER_WALL, 4: T.PRISM_WALL, 5: T.ANCIENT_WALL };
+const LEVEL_WALL_TILE = { 1: T.WALL, 2: T.SHADOW_WALL, 3: T.WATER_WALL, 4: T.PRISM_WALL, 5: T.ANCIENT_WALL, 6: T.NETHER_WALL, 7: T.CAVE_WALL, 8: T.END_WALL };
 
 function drawAncientFloor(x, y, col, row) {
   ctx.fillStyle = ((col + row) % 2) ? '#1d2533' : '#1a2230';
@@ -1475,6 +1805,44 @@ function drawAncientFloor(x, y, col, row) {
   ctx.fillStyle = '#273145';
   ctx.fillRect(x + 6 + (col * 7) % 14, y + 8 + (row * 5) % 12, 2, 2);
   ctx.fillRect(x + 20 - (row * 3) % 10, y + 22, 2, 1);
+}
+
+// --- Shared bits for the Level 6-8 tiles ---
+function drawSpeckledFloor(x, y, col, row, c1, c2, speck) {
+  ctx.fillStyle = (col + row) % 2 ? c1 : c2;
+  ctx.fillRect(x, y, TILE, TILE);
+  ctx.fillStyle = speck;
+  ctx.fillRect(x + 5 + (col * 7) % 15, y + 7 + (row * 5) % 13, 3, 2);
+  ctx.fillRect(x + 22 - (row * 3) % 11, y + 24, 2, 2);
+}
+
+function drawPillar(x, y, mid, light, dark) {
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillRect(x + 4, y + 27, 24, 4);
+  ctx.fillStyle = mid;
+  ctx.fillRect(x + 7, y + 4, 18, 24);
+  ctx.fillStyle = light;
+  ctx.fillRect(x + 5, y + 2, 22, 4);
+  ctx.fillRect(x + 9, y + 8, 3, 18);
+  ctx.fillStyle = dark;
+  ctx.fillRect(x + 21, y + 6, 4, 22);
+}
+
+function drawGlow(x, y, r, color, alpha) {
+  ctx.globalAlpha = alpha + Math.sin(gameFrame * 0.07 + x) * 0.05;
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+function drawStarShape(x, y, r, color, rot) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + rot + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath(); ctx.fill();
 }
 
 function drawTile(col, row, type) {
@@ -2037,6 +2405,144 @@ function drawTile(col, row, type) {
       ctx.fillRect(x + 15, y + 15, 2, 2);
       break;
     }
+    // ===== NETHER TEMPLE =====
+    case T.NETHER_FLOOR:
+    case T.EMBER_FLOOR:
+      drawSpeckledFloor(x, y, col, row, '#3a2420', '#34201d', '#4b2f28');
+      if (type === T.EMBER_FLOOR) {
+        // Warm cracks glowing between the stones
+        ctx.globalAlpha = 0.55 + Math.sin(gameFrame * 0.05 + col + row) * 0.3;
+        ctx.fillStyle = '#ff9a3c';
+        ctx.fillRect(x + 5, y + 14, 9, 2);
+        ctx.fillRect(x + 13, y + 9, 2, 7);
+        ctx.fillRect(x + 15, y + 20, 11, 2);
+        ctx.fillRect(x + 15, y + 15, 2, 6);
+        ctx.globalAlpha = 1;
+      }
+      break;
+    case T.NETHER_WALL: {
+      // Clay tiles with a triangle pattern
+      ctx.fillStyle = '#5a2b22';
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.fillStyle = (col + row) % 2 ? '#8a4a30' : '#7a3f2b';
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y + 29); ctx.lineTo(x + 16, y + 4); ctx.lineTo(x + 30, y + 29);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#c98a4b';
+      ctx.fillRect(x + 14, y + 17, 4, 4);
+      ctx.fillStyle = '#3f1d18';
+      ctx.fillRect(x, y + 30, TILE, 2);
+      break;
+    }
+    case T.NETHER_PILLAR:
+      drawSpeckledFloor(x, y, col, row, '#3a2420', '#34201d', '#4b2f28');
+      drawPillar(x, y, '#9a5636', '#c98a4b', '#6a3524');
+      break;
+    case T.BRAZIER: {
+      // Copper bowl of fire
+      drawSpeckledFloor(x, y, col, row, '#3a2420', '#34201d', '#4b2f28');
+      const fl = Math.sin(gameFrame * 0.2 + col * 2 + row) * 2;
+      drawGlow(x + 16, y + 13, 18, '#ffb347', 0.22);
+      ctx.fillStyle = '#ff7a2e';
+      ctx.beginPath(); ctx.moveTo(x + 8, y + 19); ctx.lineTo(x + 16 + fl, y + 3); ctx.lineTo(x + 24, y + 19); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffe08a';
+      ctx.beginPath(); ctx.moveTo(x + 12, y + 19); ctx.lineTo(x + 16 - fl * 0.5, y + 10); ctx.lineTo(x + 20, y + 19); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#b0683a';
+      ctx.fillRect(x + 6, y + 19, 20, 5);
+      ctx.fillRect(x + 13, y + 24, 6, 6);
+      break;
+    }
+
+    // ===== DARKEST CAVE =====
+    case T.DARK_FLOOR:
+    case T.CHALK_FLOOR:
+      drawSpeckledFloor(x, y, col, row, '#2b3040', '#282c3b', '#3a4056');
+      if (type === T.CHALK_FLOOR) {
+        // Little chalk doodles
+        ctx.strokeStyle = 'rgba(230,235,220,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        if ((col + row) % 2) { ctx.arc(x + 16, y + 16, 7, 0, Math.PI * 2); ctx.moveTo(x + 13, y + 17); ctx.lineTo(x + 19, y + 17); }
+        else { ctx.moveTo(x + 9, y + 9); ctx.lineTo(x + 23, y + 23); ctx.moveTo(x + 23, y + 9); ctx.lineTo(x + 9, y + 23); }
+        ctx.stroke();
+      }
+      break;
+    case T.CAVE_WALL:
+      // Lumpy round boulders
+      ctx.fillStyle = '#161922';
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.fillStyle = '#454b60';
+      ctx.beginPath(); ctx.ellipse(x + 16, y + 17, 15, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5a617a';
+      ctx.beginPath(); ctx.ellipse(x + 12 + (col * 5) % 6, y + 12, 7, 4, 0, 0, Math.PI * 2); ctx.fill();
+      break;
+    case T.STALAGMITE:
+      drawSpeckledFloor(x, y, col, row, '#2b3040', '#282c3b', '#3a4056');
+      ctx.fillStyle = '#5a617a';
+      ctx.beginPath(); ctx.moveTo(x + 5, y + 29); ctx.lineTo(x + 16, y + 2); ctx.lineTo(x + 27, y + 29); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#747c98';
+      ctx.beginPath(); ctx.moveTo(x + 8, y + 29); ctx.lineTo(x + 16, y + 2); ctx.lineTo(x + 15, y + 29); ctx.closePath(); ctx.fill();
+      break;
+    case T.GLOWCAP: {
+      // A glowing mushroom: these light up the dark
+      drawSpeckledFloor(x, y, col, row, '#2b3040', '#282c3b', '#3a4056');
+      drawGlow(x + 16, y + 14, 17, '#b8f26b', 0.2);
+      ctx.fillStyle = '#e9f0d0';
+      ctx.fillRect(x + 13, y + 15, 6, 13);
+      ctx.fillStyle = '#9adf4a';
+      ctx.beginPath(); ctx.arc(x + 16, y + 16, 11, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#f4ffd0';
+      ctx.fillRect(x + 10, y + 10, 3, 3); ctx.fillRect(x + 18, y + 8, 3, 3); ctx.fillRect(x + 21, y + 12, 2, 2);
+      break;
+    }
+
+    // ===== THE END WORLD =====
+    case T.END_FLOOR:
+    case T.STAR_FLOOR:
+      drawSpeckledFloor(x, y, col, row, '#4a5f86', '#445880', '#5d74a0');
+      if (type === T.STAR_FLOOR) drawStarShape(x + 16, y + 16, 9, '#ffe08a', 0);
+      break;
+    case T.END_WALL:
+      ctx.fillStyle = '#1d2a4a';
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.fillStyle = '#e7ecf5';
+      ctx.fillRect(x + 2, y + 2, 28, 26);
+      ctx.fillStyle = '#c4cfe4';
+      ctx.fillRect(x + 2, y + 20, 28, 8);
+      ctx.fillStyle = '#f0a868';
+      ctx.fillRect(x + 2, y + 14, 28, 3);
+      break;
+    case T.END_PILLAR:
+      drawSpeckledFloor(x, y, col, row, '#4a5f86', '#445880', '#5d74a0');
+      drawPillar(x, y, '#e7ecf5', '#ffffff', '#c4cfe4');
+      break;
+    case T.STAR_LAMP:
+      drawSpeckledFloor(x, y, col, row, '#4a5f86', '#445880', '#5d74a0');
+      drawGlow(x + 16, y + 13, 17, '#ffe08a', 0.25);
+      ctx.fillStyle = '#e7ecf5';
+      ctx.fillRect(x + 14, y + 18, 4, 12);
+      drawStarShape(x + 16, y + 12, 10, '#ffd75e', Math.sin(gameFrame * 0.03) * 0.3);
+      break;
+    case T.STAR_VOID: {
+      ctx.fillStyle = '#0d1530';
+      ctx.fillRect(x, y, TILE, TILE);
+      const seed = (col * 37 + row * 91) % 29;
+      ctx.globalAlpha = 0.4 + Math.sin(gameFrame * 0.04 + seed) * 0.4;
+      ctx.fillStyle = seed % 3 ? '#ffffff' : '#ffd75e';
+      ctx.fillRect(x + seed, y + (seed * 7) % 30, 2, 2);
+      ctx.fillRect(x + (seed * 11) % 30, y + (seed * 3) % 30, 1, 1);
+      ctx.globalAlpha = 1;
+      break;
+    }
+    case T.SEALED: {
+      // A barred gate that opens when the room's boss is beaten
+      ctx.fillStyle = '#2a2f3a';
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.fillStyle = '#d8a84a';
+      for (let i = 0; i < 4; i++) ctx.fillRect(x + 3 + i * 8, y, 3, TILE);
+      ctx.fillRect(x, y + 13, TILE, 5);
+      break;
+    }
     case T.CRACKED_WALL: {
       // The level's own wall with big cracks: a hint that a bomb opens it
       drawTile(col, row, LEVEL_WALL_TILE[levelForRoom(currentRoom)] || T.WALL);
@@ -2564,8 +3070,13 @@ function buildRooms() {
 
   return [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19,
           r20, r21, r22, r23, r24, r25, r26,
-          ...ANCIENT_CITY_MAPS.map(parseRoomMap),
-          r36, r37, r38, r39, parseRoomMap(SECRET_CITY_MAP)];
+          ...ANCIENT_CITY_MAPS.map(m => parseRoomMap(m)),
+          r36, r37, r38, r39, parseRoomMap(SECRET_CITY_MAP),
+          ...NETHER_MAPS.map(m => parseRoomMap(m, NETHER_TILE_KEY)),        // 41-49
+          ...CAVE_MAPS.map(m => parseRoomMap(m, CAVE_TILE_KEY)),            // 50-57
+          ...END_MAPS.map(m => parseRoomMap(m, END_TILE_KEY)),              // 58-66
+          ...SECRET_NETHER_MAPS.map(m => parseRoomMap(m, NETHER_TILE_KEY)), // 67-68
+          ...SECRET_CAVE_MAPS.map(m => parseRoomMap(m, CAVE_TILE_KEY))];    // 69-70
 }
 
 // ===================== LEVEL 5: THE ANCIENT CITY TEMPLE =====================
@@ -2579,8 +3090,8 @@ const ANCIENT_TILE_KEY = {
   '@': T.TELEPORTER, 'D': T.DOOR, 'K': T.LOCKED, 'X': T.CRACKED_WALL
 };
 
-function parseRoomMap(lines) {
-  return lines.map(line => [...line].map(ch => ANCIENT_TILE_KEY[ch]));
+function parseRoomMap(lines, key = ANCIENT_TILE_KEY) {
+  return lines.map(line => [...line].map(ch => key[ch]));
 }
 
 const ANCIENT_CITY_MAPS = [
@@ -2728,10 +3239,10 @@ const ANCIENT_CITY_MAPS = [
     '########....########',
     '####################'
   ],
-  // Room 35: The Warden's Hall (boss)
+  // Room 35: The Warden's Hall (boss, portal to Level 6 at the top)
   [
     '####################',
-    '#L.......PP.......L#',
+    '#L................L#',
     '#..................#',
     '#..P............P..#',
     '#.....,,....,,.....#',
@@ -2767,19 +3278,529 @@ const SECRET_CITY_MAP = [
   '####################'
 ];
 
+// ===================== LEVELS 6-8 =====================
+// Text maps like Level 5. Each level has its own tile key, so the same letters
+// draw that level's own walls, floors and lights.
+// '#' wall  '.' floor  ',' fancy floor  'L' light  'P' pillar  '~' pit
+// '@' teleporter  'D' door  'K' locked  'X' cracked  'S' sealed until the boss is beaten
+const SHARED_TILE_KEY = { '@': T.TELEPORTER, 'D': T.DOOR, 'K': T.LOCKED, 'X': T.CRACKED_WALL, 'S': T.SEALED };
+const NETHER_TILE_KEY = {
+  ...SHARED_TILE_KEY,
+  '#': T.NETHER_WALL, '.': T.NETHER_FLOOR, ',': T.EMBER_FLOOR,
+  'L': T.BRAZIER, 'P': T.NETHER_PILLAR, '~': T.LAVA
+};
+const CAVE_TILE_KEY = {
+  ...SHARED_TILE_KEY,
+  '#': T.CAVE_WALL, '.': T.DARK_FLOOR, ',': T.CHALK_FLOOR,
+  'L': T.GLOWCAP, 'P': T.STALAGMITE, '~': T.CHASM
+};
+const END_TILE_KEY = {
+  ...SHARED_TILE_KEY,
+  '#': T.END_WALL, '.': T.END_FLOOR, ',': T.STAR_FLOOR,
+  'L': T.STAR_LAMP, 'P': T.END_PILLAR, '~': T.STAR_VOID
+};
+
+// Route (bottom to top on the paper): portal room → square room → locked door →
+// swirl alcove → teleport → side room → square → swirl room → teleport → boss.
+const NETHER_MAPS = [
+  // Room 41: Ember Gate (start, portal in the middle)
+  [
+    '#########DD#########',
+    '####............####',
+    '####L..........L####',
+    '####............####',
+    '####............####',
+    '####..,......,..####',
+    'D...............####',
+    'D...............####',
+    '####............####',
+    '####..,......,..####',
+    '####............####',
+    '####............####',
+    '####L..........L####',
+    '####............####',
+    '####################'
+  ],
+  // Room 42: Crooked Cellar (dead end with the key)
+  [
+    '####################',
+    '########..##########',
+    '######....##########',
+    '###L......##########',
+    '##........##########',
+    '##..,.....##########',
+    'X..................D',
+    'X..................D',
+    '##...........#######',
+    '##..,.....##########',
+    '##.....#############',
+    '##L..###############',
+    '##..################',
+    '####################',
+    '####################'
+  ],
+  // Room 43: Lava Square
+  [
+    '####################',
+    '###L............L###',
+    '###..............###',
+    '###...~~....~~...###',
+    '###...~~....~~...###',
+    '###..............###',
+    'K................###',
+    'K.......,,.......###',
+    '###..............###',
+    '###...~~....~~...###',
+    '###...~~....~~...###',
+    '###..............###',
+    '###L............L###',
+    '#####..........#####',
+    '#########DD#########'
+  ],
+  // Room 44: Swirl Alcove (teleporter in the nook at the bottom)
+  [
+    '####################',
+    '##########.....#####',
+    '######.........#####',
+    '####L..........#####',
+    '####....,......#####',
+    '####...........#####',
+    '####...............D',
+    '####...............D',
+    '####....,......#####',
+    '####L..........#####',
+    '########.......#####',
+    '########.......#####',
+    '########L.@@..L#####',
+    '########.......#####',
+    '####################'
+  ],
+  // Room 45: Smoky Landing (arrive here)
+  [
+    '####################',
+    '############..######',
+    '########......######',
+    '####L.........######',
+    '####..........######',
+    '####....,.....######',
+    '####...............D',
+    '####...............D',
+    '####..........######',
+    '####..@@......######',
+    '####..........######',
+    '####......P...######',
+    '####L........L######',
+    '####..........######',
+    '####################'
+  ],
+  // Room 46: Furnace Hall
+  [
+    '#########DD#########',
+    '#####..........#####',
+    '###L............L###',
+    '###..............###',
+    '###..~~~....~~~..###',
+    '###..............###',
+    'D..................X',
+    'D.......,,.........X',
+    '###..............###',
+    '###..~~~....~~~..###',
+    '###..............###',
+    '###..............###',
+    '###L............L###',
+    '####################',
+    '####################'
+  ],
+  // Room 47: Swirl Loft
+  [
+    '####################',
+    '####L..........L####',
+    '####............####',
+    '####.....@@.....####',
+    '####............####',
+    '####..P......P..####',
+    '####............####',
+    '#####....,.....#####',
+    '#######......#######',
+    '########....########',
+    '########....########',
+    '########....########',
+    '########....########',
+    '########....########',
+    '#########DD#########'
+  ],
+  // Room 48: Cinder Stair (arrive at the bottom, boss above)
+  [
+    '#########DD#########',
+    '########....########',
+    '#######L....L#######',
+    '########....########',
+    '########.,..########',
+    '########....########',
+    '#######L....L#######',
+    '########....########',
+    '########..,.########',
+    '########....########',
+    '#######L....L#######',
+    '########....########',
+    '########.@@.########',
+    '########....########',
+    '####################'
+  ],
+  // Room 49: The Wilted Throne (boss, portal at the top)
+  [
+    '####################',
+    '#L................L#',
+    '#..................#',
+    '#..................#',
+    '#...~..........~...#',
+    '#..................#',
+    '#.......,..,.......#',
+    '#........,,........#',
+    '#.......,..,.......#',
+    '#..................#',
+    '#...~..........~...#',
+    '#..................#',
+    '#..................#',
+    '#L................L#',
+    '#########DD#########'
+  ]
+];
+
+// Route: portal room → twin swirls → teleport to the left room → teleport to the
+// side cave → big cave → small room → locked door → the Mitts → portal room.
+const CAVE_MAPS = [
+  // Room 50: Cave Mouth (start)
+  [
+    '#########DD#########',
+    '##................##',
+    '##................##',
+    '##.L............L.##',
+    '##................##',
+    '##................##',
+    'X.................##',
+    'X.......,,........##',
+    '##................##',
+    '##...P........P...##',
+    '##................##',
+    '##................##',
+    '##.L............L.##',
+    '##................##',
+    '####################'
+  ],
+  // Room 51: Twin Swirls
+  [
+    '####################',
+    '#####..........#####',
+    '#####L........L#####',
+    '#####....@@....#####',
+    '#####..........#####',
+    '#####..........#####',
+    '#####...,......#####',
+    '######........######',
+    '########....########',
+    '########....########',
+    '########....########',
+    '########....########',
+    '########....########',
+    '########....########',
+    '#########DD#########'
+  ],
+  // Room 52: Whirl Room (arrive at the bottom, leave at the top)
+  [
+    '####################',
+    '##................##',
+    '##.......@@.......##',
+    '##L..............L##',
+    '##................##',
+    '##....~~....~~....##',
+    '##....~~....~~....##',
+    '##.......,,.......##',
+    '##...P........P...##',
+    '##................##',
+    '##L..............L##',
+    '##.......@@.......##',
+    '##............######',
+    '##........##########',
+    '####################'
+  ],
+  // Room 53: Tilted Cave (teleporter on the left)
+  [
+    '####################',
+    '##########..########',
+    '######......########',
+    '####L......L########',
+    '####........########',
+    '####........########',
+    '####.@.............D',
+    '####.@.............D',
+    '####........########',
+    '####....,...########',
+    '####........########',
+    '####L......L########',
+    '####........########',
+    '######....##########',
+    '####################'
+  ],
+  // Room 54: The Big Dark (key in the far corner)
+  [
+    '#########DD#########',
+    '##................##',
+    '##.L............L.##',
+    '##................##',
+    '##...P........P...##',
+    '##................##',
+    'D.......,,.........X',
+    'D......,,,,........X',
+    '##................##',
+    '##...~~......~~...##',
+    '##...~~......~~...##',
+    '##................##',
+    '##.L............L.##',
+    '##................##',
+    '####################'
+  ],
+  // Room 55: Hush Room (locked door up)
+  [
+    '#########KK#########',
+    '#####..........#####',
+    '#####L........L#####',
+    '#####..........#####',
+    '#####....,.....#####',
+    '#####..........#####',
+    '######.........#####',
+    '########....########',
+    '########....########',
+    '########....########',
+    '########....########',
+    '########....########',
+    '########....########',
+    '########....########',
+    '#########DD#########'
+  ],
+  // Room 56: The Mitten Drawer (boss)
+  [
+    '#########SS#########',
+    '#L................L#',
+    '#..................#',
+    '#..................#',
+    '#....,........,....#',
+    '#..................#',
+    '#L.......,,.......L#',
+    '#........,,........#',
+    '#..................#',
+    '#..................#',
+    '#....,........,....#',
+    '#..................#',
+    '#..................#',
+    '#L................L#',
+    '#########DD#########'
+  ],
+  // Room 57: Last Light (portal to the End World)
+  [
+    '####################',
+    '#####L........L#####',
+    '#####..........#####',
+    '#####..........#####',
+    '#####..........#####',
+    '#####..........#####',
+    '#####,........,#####',
+    '######........######',
+    '########....########',
+    '########....########',
+    '#######L....L#######',
+    '########....########',
+    '########....########',
+    '########....########',
+    '#########DD#########'
+  ]
+];
+
+// One long tower: start, then every boss in order, then the dragon.
+const END_ARENA = [
+  '#########SS#########',
+  '#L................L#',
+  '#..................#',
+  '#..................#',
+  '#...,..........,...#',
+  '#..................#',
+  '#.......,..,.......#',
+  '#........,,........#',
+  '#.......,..,.......#',
+  '#..................#',
+  '#...,..........,...#',
+  '#..................#',
+  '#..................#',
+  '#L................L#',
+  '#########DD#########'
+];
+const END_SMALL_ARENA = [
+  '#########SS#########',
+  '##L..............L##',
+  '##................##',
+  '##................##',
+  '##................##',
+  '##.....,....,.....##',
+  '##................##',
+  '##.......,,.......##',
+  '##................##',
+  '##.....,....,.....##',
+  '##................##',
+  '##................##',
+  '##................##',
+  '##L..............L##',
+  '#########DD#########'
+];
+const END_MAPS = [
+  // Room 58: Edge of the End (start)
+  [
+    '#########DD#########',
+    '~~~~~~~#....#~~~~~~~',
+    '~~~~~~~#....#~~~~~~~',
+    '~~~~~~~L....L~~~~~~~',
+    '~~~~~~~#....#~~~~~~~',
+    '~~~~~~~#....#~~~~~~~',
+    '~~~~~~~#.,..#~~~~~~~',
+    '~~~~~~##....##~~~~~~',
+    '~~~~~~#......#~~~~~~',
+    '~~~~~~#......#~~~~~~',
+    '~~~~~~L......L~~~~~~',
+    '~~~~~~#......#~~~~~~',
+    '~~~~~~#......#~~~~~~',
+    '~~~~~~#......#~~~~~~',
+    '~~~~~~########~~~~~~'
+  ],
+  END_ARENA, END_ARENA, END_SMALL_ARENA, END_ARENA, END_SMALL_ARENA, END_ARENA, END_ARENA, // 59-65
+  // Room 66: The Comet Ring (round, just like the circle on the map)
+  [
+    '~~~~~~~~~~~~~~~~~~~~',
+    '~~~~~~L......L~~~~~~',
+    '~~~~............~~~~',
+    '~~~..............~~~',
+    '~~................~~',
+    '~~....,......,....~~',
+    '~..................~',
+    '~........,,........~',
+    '~........,,........~',
+    '~..................~',
+    '~~....,......,....~~',
+    '~~................~~',
+    '~~~L............L~~~',
+    '~~~~~..........~~~~~',
+    '~~~~~~~~~DD~~~~~~~~~'
+  ]
+];
+
+// Secret rooms for Levels 6 and 7
+const SECRET_NETHER_MAPS = [
+  // Room 67: Hidden Hoard (door on the right)
+  [
+    '####################',
+    '####################',
+    '####L..........L####',
+    '###..............###',
+    '###...~......~...###',
+    '###..............###',
+    '###................D',
+    '###................D',
+    '###..............###',
+    '###...~......~...###',
+    '###..............###',
+    '####L..........L####',
+    '####################',
+    '####################',
+    '####################'
+  ],
+  // Room 68: Marshmallow Camp (door on the left)
+  [
+    '####################',
+    '####################',
+    '####################',
+    '#####..........#####',
+    '####............####',
+    '####.,........,.####',
+    'D........L......####',
+    'D...............####',
+    '####.,........,.####',
+    '####............####',
+    '#####..........#####',
+    '####################',
+    '####################',
+    '####################',
+    '####################'
+  ]
+];
+const SECRET_CAVE_MAPS = [
+  // Room 69: The Drawing Room (door on the left)
+  [
+    '####################',
+    '####################',
+    '####################',
+    '####L..........L####',
+    '####............####',
+    '####............####',
+    'D...............####',
+    'D.......,,......####',
+    '####............####',
+    '####............####',
+    '####L..........L####',
+    '####################',
+    '####################',
+    '####################',
+    '####################'
+  ],
+  // Room 70: Golden Burrow (door on the right)
+  [
+    '####################',
+    '####################',
+    '####L..........L####',
+    '###..............###',
+    '###..............###',
+    '###....,....,....###',
+    '###................D',
+    '###................D',
+    '###....,....,....###',
+    '###..............###',
+    '###..............###',
+    '####L..........L####',
+    '####################',
+    '####################',
+    '####################'
+  ]
+];
+
+// ===================== PORTALS =====================
+// Big archways that join two levels. Side "a" is behind a boss and opens once the
+// boss is beaten. Side "b" is the next level's start: stand in it to go back.
+// arriveY is where Ezra steps out, relative to the middle of the arch.
+const PORTALS = [
+  { level: 6, a: { room: 35, x: 320, y: 76,  arriveY: 64 }, b: { room: 41, x: 320, y: 224, arriveY: 70 } },
+  { level: 7, a: { room: 49, x: 320, y: 76,  arriveY: 64 }, b: { room: 50, x: 320, y: 140, arriveY: 70 } },
+  { level: 8, a: { room: 57, x: 320, y: 110, arriveY: 64 }, b: { room: 58, x: 320, y: 400, arriveY: -76 } }
+];
+
 // Teleporter pairs work both ways: [room, left tile col, tile row] for each end.
-// Each pad is two tiles wide.
+// Each pad is two tiles wide. Add 'tall' for a pad that is two tiles high instead.
 const TELEPORTER_PAIRS = [
   [[30, 9, 1],  [31, 9, 11]],
   [[32, 9, 2],  [33, 11, 4]],
-  [[33, 4, 9],  [34, 9, 12]]
+  [[33, 4, 9],  [34, 9, 12]],
+  // Level 6
+  [[44, 10, 12], [45, 6, 9]],
+  [[47, 9, 3],  [48, 9, 12]],
+  // Level 7
+  [[51, 9, 3],  [52, 9, 11]],
+  [[52, 9, 2],  [53, 5, 6, 'tall']]
 ];
 
 function findTeleporterDest(room, col, row) {
   for (const [a, b] of TELEPORTER_PAIRS) {
     for (const [from, to] of [[a, b], [b, a]]) {
-      if (from[0] === room && from[2] === row && (col === from[1] || col === from[1] + 1)) {
-        return { room: to[0], x: (to[1] + 1) * TILE, y: to[2] * TILE + TILE / 2 };
+      const [w, h] = from[3] === 'tall' ? [1, 2] : [2, 1];
+      if (from[0] === room && col >= from[1] && col < from[1] + w && row >= from[2] && row < from[2] + h) {
+        return to[3] === 'tall'
+          ? { room: to[0], x: to[1] * TILE + TILE / 2, y: (to[2] + 1) * TILE }
+          : { room: to[0], x: (to[1] + 1) * TILE, y: to[2] * TILE + TILE / 2 };
       }
     }
   }
@@ -2872,6 +3893,60 @@ const connections = {
   '39-left':  [21, 'right', W-50, H/2],
   '27-right': [40, 'left',  50,   H/2],
   '40-left':  [27, 'right', W-50, H/2],
+
+  // Level 6: Nether Temple
+  // Layout: 41(start) → 42(KEY), 41 → 43 → locked → 44 ~teleport~ 45 → 46 → 47 ~teleport~ 48 → 49(boss)
+  '41-left': [42, 'right', W-50, H/2],
+  '42-right': [41, 'left', 50, H/2],
+  '41-up': [43, 'down', W/2, H-50],
+  '43-down': [41, 'up', W/2, 50],
+  '43-left': [44, 'right', W-50, H/2],
+  '44-right': [43, 'left', 50, H/2],
+  '45-right': [46, 'left', 50, H/2],
+  '46-left': [45, 'right', W-50, H/2],
+  '46-up': [47, 'down', W/2, H-50],
+  '47-down': [46, 'up', W/2, 50],
+  '48-up': [49, 'down', W/2, H-50],
+  '49-down': [48, 'up', W/2, 50],
+  '42-left': [67, 'right', W-50, H/2],
+  '67-right': [42, 'left', 50, H/2],
+  '46-right': [68, 'left', 50, H/2],
+  '68-left': [46, 'right', W-50, H/2],
+
+  // Level 7: Darkest Cave
+  // Layout: 50(start) → 51 ~teleport~ 52 ~teleport~ 53 → 54(KEY) → 55 → locked → 56(boss) → 57(portal)
+  '50-up': [51, 'down', W/2, H-50],
+  '51-down': [50, 'up', W/2, 50],
+  '53-right': [54, 'left', 50, H/2],
+  '54-left': [53, 'right', W-50, H/2],
+  '54-up': [55, 'down', W/2, H-50],
+  '55-down': [54, 'up', W/2, 50],
+  '55-up': [56, 'down', W/2, H-50],
+  '56-down': [55, 'up', W/2, 50],
+  '56-up': [57, 'down', W/2, H-50],
+  '57-down': [56, 'up', W/2, 50],
+  '54-right': [69, 'left', 50, H/2],
+  '69-left': [54, 'right', W-50, H/2],
+  '50-left': [70, 'right', W-50, H/2],
+  '70-right': [50, 'left', 50, H/2],
+
+  // Level 8: The End World, one long climb: 58(start) → 59 … 65 → 66(final boss)
+  '58-up': [59, 'down', W/2, H-50],
+  '59-down': [58, 'up', W/2, 50],
+  '59-up': [60, 'down', W/2, H-50],
+  '60-down': [59, 'up', W/2, 50],
+  '60-up': [61, 'down', W/2, H-50],
+  '61-down': [60, 'up', W/2, 50],
+  '61-up': [62, 'down', W/2, H-50],
+  '62-down': [61, 'up', W/2, 50],
+  '62-up': [63, 'down', W/2, H-50],
+  '63-down': [62, 'up', W/2, 50],
+  '63-up': [64, 'down', W/2, H-50],
+  '64-down': [63, 'up', W/2, 50],
+  '64-up': [65, 'down', W/2, H-50],
+  '65-down': [64, 'up', W/2, 50],
+  '65-up': [66, 'down', W/2, H-50],
+  '66-down': [65, 'up', W/2, 50],
 };
 
 // Level layout: which rooms belong to each level, where Ezra starts,
@@ -2881,7 +3956,10 @@ const LEVELS = {
   2: { firstRoom: 6,  lastRoom: 11, startX: 320, startY: 360, overlay: 'levelTransition',  intro: 'The Shadow Temple awaits...', secretRooms: [37] },
   3: { firstRoom: 12, lastRoom: 19, startX: 320, startY: 360, overlay: 'levelTransition3', intro: 'The depths call to you...', secretRooms: [38] },
   4: { firstRoom: 20, lastRoom: 26, startX: 320, startY: 360, overlay: 'levelTransition4', intro: 'A spectrum of slimes awaits...', secretRooms: [39] },
-  5: { firstRoom: 27, lastRoom: 35, startX: 540, startY: 400, overlay: 'levelTransition5', intro: 'Shhh... tiptoe through the city.', secretRooms: [40] }
+  5: { firstRoom: 27, lastRoom: 35, startX: 540, startY: 400, overlay: 'levelTransition5', intro: 'Shhh... tiptoe through the city.', secretRooms: [40] },
+  6: { firstRoom: 41, lastRoom: 49, startX: 320, startY: 294, overlay: 'levelTransition6', intro: 'Toasty! Watch out for the lava.', secretRooms: [67, 68] },
+  7: { firstRoom: 50, lastRoom: 57, startX: 320, startY: 210, overlay: 'levelTransition7', intro: 'So dark... stay near the mushrooms!', secretRooms: [69, 70] },
+  8: { firstRoom: 58, lastRoom: 66, startX: 320, startY: 324, overlay: 'levelTransition8', intro: 'One last climb. You can do it!' }
 };
 
 function levelForRoom(room) {
@@ -3278,8 +4356,107 @@ function spawnRoomEntities(roomIdx) {
     case 38: secretTreasure(items, 'water_crystal'); break;
     case 39: secretTreasure(items, 'crystal'); break;
     case 40: secretTreasure(items, 'ancient_crystal'); break;
+
+    // ========== LEVEL 6: NETHER TEMPLE ==========
+    case 41:
+      enemies.push(mob('cinderhog', 200, 380, 3));
+      items.push({x:200,y:110,type:'ember_crystal'}, {x:440,y:380,type:'ember_crystal'});
+      break;
+    case 42:
+      enemies.push(mob('lava_snail', 180, 240, 3), mob('cinderhog', 230, 170, 3, { timer: 40 }));
+      items.push({x:120,y:340,type:'key'}, {x:280,y:80,type:'ember_crystal'});
+      break;
+    case 43:
+      enemies.push(mob('cinderhog', 180, 230, 3), mob('grumblecloud', 440, 130, 2), mob('lava_snail', 320, 320, 3));
+      items.push({x:320,y:120,type:'ember_crystal'}, {x:480,y:370,type:'heart'});
+      break;
+    case 44:
+      enemies.push(mob('grumblecloud', 220, 160, 2), mob('cinderhog', 260, 300, 3));
+      items.push({x:430,y:60,type:'ember_crystal'}, {x:170,y:250,type:'ember_crystal'});
+      break;
+    case 45:
+      enemies.push(mob('lava_snail', 380, 150, 3), mob('grumblecloud', 400, 380, 2, { timer: 60 }));
+      items.push({x:410,y:60,type:'ember_crystal'}, {x:200,y:370,type:'heart'});
+      break;
+    case 46:
+      enemies.push(mob('cinderhog', 240, 210, 3), mob('cinderhog', 440, 240, 3, { timer: 60 }), mob('grumblecloud', 320, 100, 2));
+      items.push({x:320,y:300,type:'ember_crystal'}, {x:130,y:370,type:'ember_crystal'}, {x:510,y:350,type:'heart'});
+      break;
+    case 47:
+      enemies.push(mob('grumblecloud', 180, 160, 2), mob('grumblecloud', 460, 160, 2, { timer: 75 }), mob('lava_snail', 320, 230, 3));
+      items.push({x:160,y:200,type:'ember_crystal'}, {x:480,y:200,type:'ember_crystal'});
+      break;
+    case 48:
+      items.push({x:320,y:280,type:'heart'}, {x:320,y:120,type:'ember_crystal'});
+      break;
+    case 49:
+      enemies.push(mob('threethorn', 320, 190, 30, { phase: 1 }));
+      items.push({x:80,y:400,type:'heart'}, {x:560,y:400,type:'heart'});
+      break;
+
+    // ========== LEVEL 7: DARKEST CAVE (only Scribbles live here) ==========
+    case 50:
+      enemies.push(mob('scribble', 480, 360, 3));
+      items.push({x:150,y:370,type:'void_crystal'}, {x:520,y:240,type:'void_crystal'});
+      break;
+    case 51:
+      enemies.push(mob('scribble', 230, 160, 3));
+      items.push({x:440,y:180,type:'void_crystal'});
+      break;
+    case 52:
+      enemies.push(mob('scribble', 140, 220, 3), mob('scribble', 500, 220, 3, { timer: 95 }));
+      items.push({x:110,y:60,type:'void_crystal'}, {x:530,y:60,type:'void_crystal'}, {x:320,y:240,type:'heart'});
+      break;
+    case 53:
+      enemies.push(mob('scribble', 330, 130, 3));
+      items.push({x:260,y:400,type:'void_crystal'}, {x:220,y:80,type:'heart'});
+      break;
+    case 54:
+      enemies.push(mob('scribble', 200, 110, 3), mob('scribble', 460, 180, 3, { timer: 60 }), mob('scribble', 340, 380, 3, { timer: 120 }));
+      items.push({x:545,y:425,type:'key'}, {x:90,y:420,type:'void_crystal'}, {x:545,y:60,type:'void_crystal'});
+      break;
+    case 55:
+      enemies.push(mob('scribble', 400, 150, 3));
+      items.push({x:220,y:160,type:'heart'}, {x:320,y:360,type:'void_crystal'});
+      break;
+    case 56:
+      spawnMitts(enemies, 10);
+      items.push({x:80,y:80,type:'heart'}, {x:560,y:80,type:'heart'});
+      break;
+    case 57:
+      items.push({x:240,y:200,type:'heart'}, {x:400,y:200,type:'heart'}, {x:320,y:340,type:'void_crystal'});
+      break;
+
+    // ========== LEVEL 8: THE END WORLD (boss rush) ==========
+    // Every boss is back with a bit less HP, since they all come in a row
+    case 58:
+      items.push({x:320,y:250,type:'heart'}, {x:320,y:130,type:'star_crystal'}, {x:320,y:80,type:'star_crystal'});
+      break;
+    case 59: enemies.push(mob('boss', 320, 160, 12)); break;
+    case 60: enemies.push(mob('king_boo', 320, 160, 15, { phase: 1 })); break;
+    case 61: enemies.push(mob('octomaw', 320, 160, 19, { phase: 1 })); break;
+    case 62: enemies.push(mob('king_slime', 320, 160, 24, { phase: 1 })); break;
+    case 63: enemies.push(mob('warden', 320, 160, 24, { phase: 1, alert: 0 })); break;
+    case 64: enemies.push(mob('threethorn', 320, 160, 24, { phase: 1 })); break;
+    case 65: spawnMitts(enemies, 7); break;
+    case 66:
+      enemies.push(mob('cometfang', 320, 115, 40, { phase: 1 }));
+      items.push({x:110,y:240,type:'heart'}, {x:530,y:240,type:'heart'});
+      break;
+
+    // Secret rooms for Levels 6 and 7
+    case 67: secretTreasure(items, 'ember_crystal'); break;
+    case 68: secretTreasure(items, 'ember_crystal'); break;
+    case 69: secretTreasure(items, 'void_crystal'); break;
+    case 70: enemies.push(mob('gold_scribble', 200, 240, 4)); break;
   }
   return { enemies, items };
+}
+
+// Three mittens that take turns popping up
+function spawnMitts(enemies, hp) {
+  [[160, 180], [320, 130], [480, 180]].forEach(([x, y], i) =>
+    enemies.push(mob('mitt', x, y, hp, { offset: i * 110, up: false, warn: false, flip: i === 2 })));
 }
 
 function secretTreasure(items, crystalType) {
@@ -3308,7 +4485,12 @@ let shakeDur = 0;
 let fogParticles = [];
 let bubbleParticles = [];
 let sporeParticles = [];
-let projectiles = [];     // Warden's echo blasts
+let projectiles = [];     // enemy shots; "kind" picks the look (none = Warden's echo blast)
+let hazards = [];         // Cometfang's falling stars {x, y, t}
+let portalCharge = 0;     // how long Ezra has stood in a portal
+let visitedLevels = new Set([1]);
+let facedEnemies = {};    // enemy type → how many Ezra has beaten (for the credits)
+let stillFrames = 0, starsFound = false; // the Darkest Cave's star secret
 let padLock = false;      // true while standing on the pad we just arrived on
 let flashTimer = 0;       // teleport flash
 let playerEntry = { x: 320, y: 360 }; // where Ezra entered the current room
@@ -3395,7 +4577,11 @@ const ROOM_NAMES = ['Meadow','Forest','Lake','Cave','Dungeon','Boss Lair',
   'Tidal Entry','Coral Pass','Sunken Hall','Grotto','Reef Chamber','Deep Current','Abyss Gallery','Octomaw Lair',
   'Prism Gate','Color Hall','Spectrum Hub','Key Chamber','Upper Hall','Prism Arena','Slime Throne',
   'City Gate','Lower Hall','Sleeper Hall','Upper Chamber','Echo Hall','Crystal Vault','Shadow Floor','Quiet Hall','Warden Hall',
-  'Hidden Meadow','Forgotten Tomb','Pearl Cove','Rainbow Vault','Lantern Garden'];
+  'Hidden Meadow','Forgotten Tomb','Pearl Cove','Rainbow Vault','Lantern Garden',
+  'Ember Gate','Crooked Cellar','Lava Square','Swirl Alcove','Smoky Landing','Furnace Hall','Swirl Loft','Cinder Stair','Wilted Throne',
+  'Cave Mouth','Twin Swirls','Whirl Room','Tilted Cave','The Big Dark','Hush Room','Mitten Drawer','Last Light',
+  'Edge of the End','Dungeon Boss','King Boo','Octomaw','King Slime','The Warden','Threethorn','Midnight Mitts','Comet Ring',
+  'Hidden Hoard','Marshmallow Camp','The Drawing Room','Golden Burrow'];
 
 // --- COLLISION ---
 function isSolid(px, py) {
@@ -3486,12 +4672,14 @@ function checkRoomExit() {
 
 // Move Ezra into a room (through a door or a teleporter)
 function enterRoom(roomIdx, x, y) {
-  if (entities.enemies.length === 0) roomCleared[currentRoom] = true;
+  // A room with its key still lying there isn't finished, or the key would be lost
+  if (entities.enemies.length === 0 && !entities.items.some(i => i.type === 'key')) roomCleared[currentRoom] = true;
 
   currentRoom = roomIdx;
   player.x = x;
   player.y = y;
   playerEntry = { x, y };
+  currentLevel = levelForRoom(roomIdx); // portals can cross between levels
 
   if (roomCleared[currentRoom]) {
     entities = { enemies: [], items: [] };
@@ -3502,6 +4690,9 @@ function enterRoom(roomIdx, x, y) {
   projectiles = [];
   clearWeapons();
   if (currentRoom === 34 && !roomCleared[34]) addMsg('Shhh... something big is sleeping.');
+  if (currentLevel === 8 && entities.enemies.length) {
+    addMsg(currentRoom === 66 ? 'COMETFANG, THE LAST DRAGON!' : ROOM_NAMES[currentRoom] + ' is back!');
+  }
 }
 
 function playerTile() {
@@ -3529,6 +4720,401 @@ function checkTeleporters() {
   spawnParticles(player.x, player.y, '#b48cff', 10);
 }
 
+// --- LEVEL 6-8 ENEMY BEHAVIOUR ---
+function mob(type, x, y, hp, extra) {
+  return { x, y, type, hp, maxHp: hp, vx: 0, vy: 0, timer: 0, ...extra };
+}
+
+// Some enemies can't be hurt right now (hiding in a shell, petals shut, under the floor)
+function isProtected(e, source) {
+  if (e.type === 'lava_snail') return e.shell > 0;
+  if (e.type === 'threethorn') return e.bud > 0 && source !== 'bomb';
+  if (e.type === 'mitt') return e.up === false;
+  return false;
+}
+
+// Enemies that are harmless to touch at the moment
+function isHarmless(e) {
+  return e.type === 'gold_scribble' || (e.type === 'mitt' && !e.up) || (e.type === 'cometfang' && e.mode === 'rest');
+}
+
+function shootAt(e, ang, offsets, speed, kind) {
+  offsets.forEach(o => projectiles.push({ x: e.x, y: e.y, vx: Math.cos(ang + o) * speed, vy: Math.sin(ang + o) * speed, life: 260, kind }));
+}
+
+// Pop out of sight and appear somewhere between minD and maxD away from Ezra
+function blink(e, minD, maxD) {
+  for (let i = 0; i < 40; i++) {
+    const a = Math.random() * Math.PI * 2, d = minD + Math.random() * (maxD - minD);
+    const x = player.x + Math.cos(a) * d, y = player.y + Math.sin(a) * d;
+    if (x < 48 || x > W - 48 || y < 48 || y > H - 48) continue;
+    if (isWallAt(x - 12, y - 12) || isWallAt(x + 12, y - 12) || isWallAt(x - 12, y + 12) || isWallAt(x + 12, y + 12)) continue;
+    spawnParticles(e.x, e.y, '#dfe6d8', 10);
+    e.x = x; e.y = y; e.fade = 20;
+    spawnParticles(x, y, '#8f9be0', 8);
+    return;
+  }
+}
+
+function updateLateEnemy(e) {
+  const ang = Math.atan2(player.y - e.y, player.x - e.x);
+  const dist = Math.hypot(player.x - e.x, player.y - e.y);
+  const wander = (spd, pad) => {
+    if (e.timer % 100 === 1) { const a = Math.random() * Math.PI * 2; e.vx = Math.cos(a) * spd; e.vy = Math.sin(a) * spd; }
+    moveEnemyWithWalls(e, e.x + e.vx, e.y + e.vy, pad);
+  };
+
+  if (e.type === 'cinderhog') {
+    if (e.dizzy > 0) e.dizzy--;
+    else if (e.roll > 0) {
+      e.roll--;
+      if (e.roll > 45) { e.vx = Math.cos(ang) * 3; e.vy = Math.sin(ang) * 3; }     // winding up: aim
+      else moveEnemyWithWalls(e, e.x + e.vx, e.y + e.vy, 10);
+      if (e.roll === 0) { e.dizzy = 70; e.vx = 0; e.vy = 0; }
+    } else if (dist < 200 && e.timer % 120 > 90) e.roll = 80;
+    else wander(0.5, 10);
+
+  } else if (e.type === 'grumblecloud') {
+    // Floats over walls and lava, keeping its distance
+    if (e.puff > 0) e.puff--;
+    const push = dist > 170 ? 0.6 : dist < 110 ? -0.7 : 0;
+    e.x += Math.cos(ang) * push + Math.cos(e.timer * 0.03) * 0.6;
+    e.y += Math.sin(ang) * push + Math.sin(e.timer * 0.025) * 0.5;
+    if (e.timer % 150 === 0) { e.puff = 25; shootAt(e, ang, [0], 1.9, 'ember'); }
+
+  } else if (e.type === 'lava_snail') {
+    if (e.shell > 0) e.shell--;
+    else {
+      e.face = Math.cos(ang) < 0 ? -1 : 1;
+      moveEnemyWithWalls(e, e.x + Math.cos(ang) * 0.45, e.y + Math.sin(ang) * 0.45, 10);
+      if (e.timer % 220 === 0) e.shell = 80;
+    }
+
+  } else if (e.type === 'threethorn') {
+    const phase = e.phase;
+    if (e.puff > 0) e.puff--;
+    if (e.bud > 0) e.bud--;
+    else if (phase >= 2 && e.timer % 420 === 0) {
+      e.bud = 130;
+      addMsg('Its petals closed! Try a bomb!');
+    }
+    const spd = e.timer % 200 > 170 ? 2 : 0.35 + phase * 0.12;
+    if (!(e.bud > 0)) moveEnemyWithWalls(e, e.x + Math.cos(ang) * spd, e.y + Math.sin(ang) * spd, 26);
+    const every = [0, 130, 110, 95][phase];
+    if (!(e.bud > 0) && e.timer % every === 0) {
+      e.puff = 20;
+      shootAt(e, ang, phase === 3 ? [-0.6, -0.3, 0, 0.3, 0.6] : [-0.4, 0, 0.4], 2, 'seed');
+    }
+
+  } else if (e.type === 'scribble') {
+    if (e.fade > 0) e.fade--;
+    if (e.timer % 190 === 0 && dist < 300) blink(e, 80, 130);
+    else if (dist < 240 && !(e.fade > 0)) moveEnemyWithWalls(e, e.x + Math.cos(ang) * 0.75, e.y + Math.sin(ang) * 0.75, 10);
+    else wander(0.5, 10);
+
+  } else if (e.type === 'gold_scribble') {
+    if (e.fade > 0) e.fade--;
+    if (dist < 130) moveEnemyWithWalls(e, e.x - Math.cos(ang) * 1.7, e.y - Math.sin(ang) * 1.7, 10);
+    else wander(0.8, 10);
+    if (e.timer % 8 === 0) spawnParticles(e.x, e.y, '#ffd75e', 1);
+
+  } else if (e.type === 'mitt') {
+    // Slides under the floor, shakes as a warning, then pops up for a while
+    const left = entities.enemies.filter(o => o.type === 'mitt' && o.hp > 0).length;
+    const cycle = left === 1 ? 240 : 330, t = (e.timer + e.offset) % cycle;
+    const popAt = left === 1 ? 110 : 170;
+    const wasUp = e.up;
+    e.up = t >= popAt;
+    e.warn = !e.up && t > popAt - 40;
+    if (e.up && !wasUp) { shakeDur = 6; spawnParticles(e.x, e.y, '#7f8fd8', 14); }
+    if (!e.up && !e.warn) moveEnemyWithWalls(e, e.x + Math.cos(ang) * 1.7, e.y + Math.sin(ang) * 1.7, 24);
+    else if (e.up) moveEnemyWithWalls(e, e.x + Math.cos(ang) * (4 - left) * 0.3, e.y + Math.sin(ang) * (4 - left) * 0.3, 24);
+
+  } else if (e.type === 'cometfang') {
+    updateCometfang(e, ang);
+  }
+}
+
+// Cometfang: hover and breathe stars → (star rain) → dive → rest (time to hit it!)
+function updateCometfang(e, ang) {
+  const phase = e.phase;
+  const go = (mode, time) => { e.mode = mode; e.modeT = time; };
+  if (!e.mode) go('hover', 240);
+  e.modeT--;
+  if (e.mode === 'hover' || e.mode === 'rain') {
+    e.x += (320 + Math.sin(e.timer * 0.017) * 190 - e.x) * 0.04;
+    e.y += (115 + Math.sin(e.timer * 0.03) * 18 - e.y) * 0.04;
+  }
+  if (e.mode === 'hover') {
+    if (e.timer % [0, 105, 90, 75][phase] === 0) shootAt(e, ang, phase === 3 ? [-0.5, -0.25, 0, 0.25, 0.5] : [-0.3, 0, 0.3], 2.2, 'star');
+    if (e.modeT <= 0) {
+      if (phase >= 2) { go('rain', 200); addMsg('Star rain! Dodge the circles!'); }
+      else go('windup', 50);
+    }
+  } else if (e.mode === 'rain') {
+    if (e.modeT % (phase === 3 ? 13 : 18) === 0) {
+      const aimed = Math.random() < 0.4;
+      hazards.push({
+        x: aimed ? player.x : 80 + Math.random() * (W - 160),
+        y: aimed ? player.y : 80 + Math.random() * (H - 160), t: 0
+      });
+    }
+    if (e.modeT <= 0) go('windup', 50);
+  } else if (e.mode === 'windup') {
+    if (e.modeT <= 0) {
+      const d = Math.max(1, Math.hypot(player.x - e.x, player.y - e.y));
+      go('dive', Math.ceil(d / 6));
+      e.vx = Math.cos(ang) * 6; e.vy = Math.sin(ang) * 6;
+    }
+  } else if (e.mode === 'dive') {
+    e.x += e.vx; e.y += e.vy;
+    spawnParticles(e.x, e.y, '#ffd9a0', 1);
+    if (e.modeT <= 0) { go('rest', phase === 3 ? 110 : 140); shakeDur = 8; }
+  } else if (e.mode === 'rest') {
+    if (e.modeT <= 0) go('hover', phase === 3 ? 200 : 240);
+  }
+}
+
+// Falling stars: a circle on the floor warns where each one lands
+function updateHazards() {
+  hazards.forEach(h => {
+    h.t++;
+    if (h.t === 55) {
+      spawnParticles(h.x, h.y, '#ffe08a', 10);
+      if (player.invuln === 0 && Math.hypot(player.x - h.x, player.y - h.y) < 26) hurtPlayer(1);
+    }
+  });
+  hazards = hazards.filter(h => h.t < 62);
+}
+
+// Phase changes and blinking when a Level 6-8 enemy is hurt
+function lateEnemyHurt(e) {
+  if (e.hp <= 0) return;
+  if (e.type === 'scribble') blink(e, 130, 230);
+  if (e.type === 'gold_scribble') blink(e, 120, 260);
+  if (e.type === 'lava_snail') e.shell = 60;
+  if (e.type === 'threethorn') {
+    if (e.hp <= 20 && e.phase === 1) {
+      e.phase = 2;
+      addMsg('Threethorn is getting prickly!');
+      entities.enemies.push(mob('cinderhog', 130, 130, 2), mob('cinderhog', 510, 130, 2, { timer: 50 }));
+    } else if (e.hp <= 10 && e.phase === 2) {
+      e.phase = 3;
+      addMsg('Threethorn needs a drink of water!');
+      entities.enemies.push(mob('grumblecloud', 130, 370, 2), mob('grumblecloud', 510, 370, 2, { timer: 70 }));
+    }
+  }
+  if (e.type === 'cometfang') {
+    if (e.hp <= 27 && e.phase === 1) { e.phase = 2; addMsg('Cometfang calls the stars!'); }
+    else if (e.hp <= 13 && e.phase === 2) { e.phase = 3; addMsg('COMETFANG IS BLAZING!'); }
+  }
+}
+
+// What happens when a Level 6-8 enemy (or any boss in the End World) is beaten
+function lateEnemyDefeated(e) {
+  const clearHelpers = () => { entities.enemies.forEach(o => { o.hp = 0; }); projectiles = []; hazards = []; };
+  if (e.type === 'gold_scribble') {
+    addMsg('Jackpot! The golden Scribble!');
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      entities.items.push({ x: Math.max(120, Math.min(520, e.x + Math.cos(a) * 55)), y: Math.max(112, Math.min(368, e.y + Math.sin(a) * 45)), type: 'void_crystal' });
+    }
+  }
+  if (e.type === 'mitt' && entities.enemies.some(o => o.type === 'mitt' && o.hp > 0)) {
+    addMsg('One mitten down!');
+    return;
+  }
+  if (e.type === 'cometfang') { clearHelpers(); startEnding(); return; }
+  if (currentLevel === 8 && RUSH_BOSS_NAMES[e.type]) {
+    clearHelpers();
+    messages = [];
+    addMsg(RUSH_BOSS_NAMES[e.type] + ' defeated!');
+    // A snack before the next fight
+    for (let i = -2; i <= 2; i++) entities.items.push({ x: 320 + i * 40, y: 200, type: i % 2 ? 'star_crystal' : 'heart' });
+    spawnParticles(e.x, e.y, '#ffd75e', 40);
+    return;
+  }
+  if (e.type === 'threethorn') {
+    clearHelpers();
+    spawnParticles(e.x, e.y, '#dcae55', 40);
+    addMsg('Threethorn finally gets a nap!');
+    addMsg('The portal is waking up...');
+  }
+  if (e.type === 'mitt') {
+    clearHelpers();
+    spawnParticles(e.x, e.y, '#7f8fd8', 40);
+    addMsg('The Midnight Mitts are folded up!');
+  }
+}
+
+// Gates marked "S" open once nothing is left to fight in the room
+function updateSealedDoors() {
+  if (entities.enemies.length > 0) return;
+  let opened = false;
+  rooms[currentRoom].forEach((line, r) => line.forEach((t, c) => {
+    if (t !== T.SEALED) return;
+    line[c] = T.DOOR;
+    opened = true;
+    spawnParticles(c * TILE + 16, r * TILE + 16, '#d8a84a', 10);
+  }));
+  if (opened) addMsg('The gate opens!');
+}
+
+// --- PORTALS ---
+function portalsHere() {
+  return PORTALS.flatMap(p => [
+    { here: p.a, to: p.b, level: p.level, forward: true, open: p.a.room === currentRoom && entities.enemies.length === 0 },
+    { here: p.b, to: p.a, level: p.level, forward: false, open: !!roomCleared[p.a.room] }
+  ]).filter(p => p.here.room === currentRoom);
+}
+
+function checkPortals() {
+  const p = portalsHere().find(q => q.open && Math.abs(player.x - q.here.x) < 22 && Math.abs(player.y - q.here.y) < 28);
+  if (!p) { portalCharge = 0; return; }
+  portalCharge++;
+  if (portalCharge % 4 === 0) spawnParticles(player.x, player.y, '#ffb067', 2);
+  // Going back takes a longer wait, so walking past the arch doesn't send Ezra home
+  if (portalCharge < (p.forward ? 12 : 60)) return;
+  portalCharge = 0;
+  if (p.forward && !visitedLevels.has(p.level)) {
+    roomCleared[currentRoom] = true;
+    startLevel(p.level);
+    return;
+  }
+  enterRoom(p.to.room, p.to.x, p.to.y + p.to.arriveY);
+  flashTimer = 20;
+}
+
+function drawPortal(p) {
+  const { x, y } = p.here;
+  if (p.open) {
+    drawGlow(x, y, 46, '#ff8a5c', 0.18);
+    ctx.fillStyle = '#7a2a3a';
+    ctx.fillRect(x - 22, y - 32, 44, 66);
+    // Swirling sunset colours
+    for (let i = 0; i < 5; i++) {
+      const wob = Math.sin(gameFrame * 0.05 + i) * 4;
+      ctx.strokeStyle = ['#ff8a5c', '#ffc46b', '#f2607a', '#ffe3a0', '#ff9d7a'][i];
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(x + wob * 0.6, y + 1, 18 - i * 3.4, 29 - i * 5.5, 0, gameFrame * 0.06 + i, gameFrame * 0.06 + i + 4.4);
+      ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = '#15151c';
+    ctx.fillRect(x - 22, y - 32, 44, 66);
+  }
+  // Round-topped stone arch
+  ctx.fillStyle = '#8d8a80';
+  ctx.fillRect(x - 32, y - 28, 11, 64); ctx.fillRect(x + 21, y - 28, 11, 64);
+  ctx.beginPath(); ctx.arc(x, y - 24, 32, Math.PI, 0); ctx.arc(x, y - 24, 20, 0, Math.PI, true); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#b5b1a4';
+  ctx.fillRect(x - 32, y - 10, 11, 3); ctx.fillRect(x + 21, y - 10, 11, 3);
+  ctx.fillRect(x - 32, y + 14, 11, 3); ctx.fillRect(x + 21, y + 14, 11, 3);
+  drawStarShape(x, y - 49, 7, p.open ? '#ffe08a' : '#55534c', 0);
+}
+
+// --- EASTER EGGS ---
+// Walk up to one of these and it says something.
+const NOTES = [
+  { room: 41, x: 480, y: 110, kind: 'sign',  text: 'Cinderhogs get dizzy after they roll!' },
+  { room: 68, x: 430, y: 200, kind: 'hog',   text: 'Friendly hog: Marshmallow? Mind the quills!' },
+  { room: 68, x: 200, y: 290, kind: 'hog',   text: 'Sleepy hog: zzz... five more minutes...' },
+  { room: 50, x: 200, y: 110, kind: 'sign',  text: 'Hold very still in the dark... and look up' },
+  { room: 69, x: 220, y: 150, kind: 'paper', art: 0, text: "Ezra's map of the Nether Temple!" },
+  { room: 69, x: 320, y: 150, kind: 'paper', art: 1, text: "Ezra's map of the Darkest Cave!" },
+  { room: 69, x: 420, y: 150, kind: 'paper', art: 2, text: "Ezra's map of the End World!" },
+  { room: 69, x: 190, y: 280, kind: 'sign',  text: 'Every level starts with a pencil.' },
+  { room: 70, x: 200, y: 330, kind: 'sign',  text: 'Dad was here. He got lost.' }
+];
+// Tiny versions of the hand-drawn maps: [x, y, w, h] boxes, bottom room first
+const PAPER_MAPS = [
+  [[12, 33, 8, 6], [3, 34, 6, 5], [12, 23, 8, 7], [3, 23, 7, 7], [9, 14, 6, 5], [2, 14, 5, 5], [9, 8, 6, 4], [17, 4, 8, 5]],
+  [[12, 34, 11, 6], [14, 27, 7, 4], [2, 18, 7, 8], [10, 18, 4, 6], [16, 17, 8, 8], [17, 12, 5, 4], [14, 6, 6, 5], [15, 2, 4, 3]],
+  [[11, 38, 5, 3], [10, 33, 7, 4], [10, 28, 7, 4], [10, 23, 7, 4], [10, 18, 7, 4], [10, 13, 7, 4], [10, 8, 7, 4], [9, 2, 9, 5]]
+];
+
+function updateNotes(moving) {
+  NOTES.forEach(n => {
+    const near = n.room === currentRoom && Math.hypot(player.x - n.x, player.y - n.y) < 38;
+    if (near && !n.near) addMsg(n.text);
+    n.near = near;
+  });
+  // Stand still in the Darkest Cave and the ceiling lights up
+  const fighting = entities.enemies.some(e => e.type === 'mitt');
+  stillFrames = currentLevel === 7 && !fighting && !moving && player.attacking === 0 ? stillFrames + 1 : 0;
+  if (stillFrames === 240 && !starsFound) {
+    starsFound = true;
+    player.crystals += 5;
+    addMsg('The cave knows your name! +5 crystals');
+  }
+}
+
+function drawNote(n) {
+  if (n.kind === 'sign') {
+    ctx.fillStyle = '#7a5230'; ctx.fillRect(n.x - 2, n.y, 4, 14);
+    ctx.fillStyle = '#b98550'; ctx.fillRect(n.x - 13, n.y - 12, 26, 15);
+    ctx.fillStyle = '#5e3d22'; ctx.fillRect(n.x - 9, n.y - 8, 18, 2); ctx.fillRect(n.x - 9, n.y - 4, 13, 2);
+  } else if (n.kind === 'hog') {
+    LATE_ENEMY_ART.cinderhog(n.x, n.y, 0, {});
+  } else {
+    ctx.save();
+    ctx.translate(n.x - 28, n.y - 44); ctx.scale(2, 2);
+    ctx.fillStyle = '#f4f1e8'; ctx.fillRect(0, 0, 28, 44);
+    ctx.strokeStyle = '#6a6a70'; ctx.lineWidth = 0.8;
+    PAPER_MAPS[n.art].forEach(b => ctx.strokeRect(...b));
+    ctx.restore();
+  }
+}
+
+// E-Z-R-A, drawn in stars
+const NAME_STARS = ['111 111 110 010', '100 001 101 101', '110 010 110 111', '100 100 101 101', '111 111 101 101'];
+function drawNameStars() {
+  const a = Math.min(1, (stillFrames - 240) / 60);
+  NAME_STARS.forEach((line, r) => [...line].forEach((ch, c) => {
+    if (ch !== '1') return;
+    ctx.globalAlpha = a * (0.7 + Math.sin(gameFrame * 0.08 + c * 2 + r) * 0.3);
+    drawStarShape(320 + (c - 7) * 26, 110 + r * 26, 9, '#ffe9a0', 0);
+  }));
+  ctx.globalAlpha = 1;
+}
+
+// --- DARKNESS (Level 7) ---
+const darkCanvas = document.createElement('canvas');
+darkCanvas.width = W; darkCanvas.height = H;
+const darkCtx = darkCanvas.getContext('2d');
+
+function drawDarkness() {
+  const boss = entities.enemies.some(e => e.type === 'mitt');
+  darkCtx.globalCompositeOperation = 'source-over';
+  darkCtx.clearRect(0, 0, W, H);
+  darkCtx.fillStyle = `rgba(5,7,16,${boss ? 0.72 : 0.93})`;
+  darkCtx.fillRect(0, 0, W, H);
+  darkCtx.globalCompositeOperation = 'destination-out';
+  const light = (x, y, r, a = 1) => {
+    const g = darkCtx.createRadialGradient(x, y, r * 0.25, x, y, r);
+    g.addColorStop(0, `rgba(0,0,0,${a})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    darkCtx.fillStyle = g;
+    darkCtx.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  light(player.x, player.y, 125 + Math.sin(gameFrame * 0.05) * 4);
+  rooms[currentRoom].forEach((line, r) => line.forEach((t, c) => {
+    if (t === T.GLOWCAP) light(c * TILE + 16, r * TILE + 14, 80, 0.85);
+    if (t === T.TELEPORTER) light(c * TILE + 16, r * TILE + 16, 55, 0.7);
+  }));
+  portalsHere().forEach(p => { if (p.open) light(p.here.x, p.here.y, 100); });
+  NOTES.forEach(n => { if (n.room === currentRoom) light(n.x, n.y, n.kind === 'paper' ? 85 : 45, 0.9); });
+  arrows.forEach(a => light(a.x, a.y, 50, 0.8));
+  bombs.forEach(b => light(b.x, b.y, 55, 0.7));
+  blasts.forEach(b => light(b.x, b.y, 420, 1 - b.t / 24));
+  ctx.drawImage(darkCanvas, 0, 0);
+  // Scribble eyes shine in the dark
+  entities.enemies.forEach(e => {
+    if (e.type === 'scribble') drawScribbleEyes(e.x, e.y + Math.sin(gameFrame * 0.1) * 2, '#b9ffce');
+  });
+}
+
 // --- LEVEL TRANSITIONS ---
 function startLevel(n) {
   levelTransitioning = true;
@@ -3543,6 +5129,8 @@ function continueToLevel(n) {
   levelTransitionTarget = 0;
   if (lvl.overlay) document.getElementById(lvl.overlay).style.display = 'none';
   currentLevel = n;
+  visitedLevels.add(n);
+  portalCharge = 0;
   currentRoom = lvl.firstRoom;
   player.x = lvl.startX;
   player.y = lvl.startY;
@@ -3577,6 +5165,18 @@ function hurtPlayer(dmg) {
 
 // Back to the start of the current level with full health
 function playerDefeated() {
+  if (currentLevel === 8) {
+    // Boss rush: only this fight starts over, not the whole tower
+    player.hp = player.maxHp;
+    player.slow = 0;
+    player.x = playerEntry.x;
+    player.y = playerEntry.y;
+    entities = spawnRoomEntities(currentRoom);
+    projectiles = [];
+    clearWeapons();
+    addMsg('Ezra fell... Try this one again!');
+    return;
+  }
   const lvl = LEVELS[currentLevel];
   player.hp = player.maxHp;
   player.slow = 0;
@@ -3611,7 +5211,7 @@ function rectsOverlap(a,b) {
 
 // --- BOW & BOMBS ---
 function clearWeapons() {
-  arrows = []; bombs = []; blasts = [];
+  arrows = []; bombs = []; blasts = []; hazards = [];
   bowCooldown = 0; bombCooldown = 0; bowPose = 0;
 }
 
@@ -3689,7 +5289,7 @@ function explodeBomb(b) {
 
   entities.enemies.forEach(e => {
     const reach = BOMB_RADIUS + (isBigBoss(e.type) ? 30 : 10);
-    if (Math.hypot(e.x - b.x, e.y - b.y) < reach) damageEnemy(e, BOMB_DAMAGE);
+    if (Math.hypot(e.x - b.x, e.y - b.y) < reach) damageEnemy(e, BOMB_DAMAGE, 'bomb');
   });
   entities.enemies = entities.enemies.filter(e => e.hp > 0);
 
@@ -3718,8 +5318,10 @@ function breakCrackedWall(r, c) {
 }
 
 // Hurt an enemy (sword, arrow or bomb). Handles boss phases and defeat.
-function damageEnemy(e, dmg) {
+function damageEnemy(e, dmg, source) {
   if (e.hp <= 0) return;
+  if (isProtected(e, source)) { spawnParticles(e.x, e.y, '#ffffff', 4); return; }
+  if (source === 'bomb') e.bud = 0;
   e.hp -= dmg;
   spawnParticles(e.x,e.y,'#ffcc00',6);
   shakeDur = 4;
@@ -3825,8 +5427,13 @@ function damageEnemy(e, dmg) {
     }
   }
 
+  lateEnemyHurt(e);
+
   if (e.hp <= 0) {
     spawnParticles(e.x,e.y,'#ff4444',12);
+    facedEnemies[e.type] = (facedEnemies[e.type] || 0) + 1;
+    lateEnemyDefeated(e);
+    if (currentLevel === 8) return; // the End World's bosses don't lead to their old levels
     if (e.type === 'boss' && currentLevel === 1) {
       addMsg('The darkness calls from below...');
       setTimeout(() => startLevel(2), 1500);
@@ -3856,13 +5463,14 @@ function damageEnemy(e, dmg) {
       setTimeout(() => startLevel(5), 2000);
     }
     if (e.type === 'warden') {
-      gameWon = true;
       entities.enemies.forEach(o => { o.hp = 0; });
       projectiles = [];
       spawnParticles(e.x, e.y, '#4ff3e6', 40);
       spawnParticles(e.x, e.y, '#ffffff', 20);
       spawnParticles(e.x, e.y, '#b48cff', 20);
-      messages = []; // the victory screen says it all
+      messages = [];
+      addMsg('The Warden is fast asleep again.');
+      addMsg('A mysterious portal lights up!');
     }
   }
 }
@@ -3874,6 +5482,7 @@ function enemyHitRect(e) {
 
 // --- UPDATE ---
 function update() {
+  if (ending) { updateEnding(); return; }
   if (!gameStarted || gameWon || levelTransitioning) return;
   gameFrame++;
 
@@ -3928,6 +5537,7 @@ function update() {
   // Enemy AI
   entities.enemies.forEach(e => {
     e.timer++;
+    if (facedEnemies[e.type] === undefined) facedEnemies[e.type] = 0;
 
     if (e.type==='slime') {
       e.x += e.vx; e.y += e.vy;
@@ -4200,12 +5810,14 @@ function update() {
       }
     }
 
+    updateLateEnemy(e);
+
     // Keep in bounds
     e.x = Math.max(40, Math.min(W-40, e.x));
     e.y = Math.max(40, Math.min(H-40, e.y));
 
     // Damage player
-    if (player.invuln===0) {
+    if (player.invuln===0 && !isHarmless(e)) {
       const hitDist = isBigBoss(e.type) ? 36 : 22;
       const dist = Math.hypot(player.x-e.x, player.y-e.y);
       if (dist < hitDist) {
@@ -4224,25 +5836,29 @@ function update() {
             addMsg('Whoosh! Back to the start!');
           }
         } else {
-          hurtPlayer(isBigBoss(e.type) ? 2 : 1);
+          hurtPlayer(isBigBoss(e.type) && e.type !== 'mitt' ? 2 : 1);
         }
       }
     }
   });
 
-  // Echo blasts
+  // Enemy shots
   projectiles.forEach(p => {
     p.x += p.vx; p.y += p.vy; p.life--;
-    if (isWallAt(p.x, p.y)) p.life = 0;
+    if (isWallAt(p.x, p.y) && !ARROW_PASS_TILES.has(tileAtPx(p.x, p.y))) p.life = 0;
     if (p.life > 0 && player.invuln === 0 && Math.hypot(player.x - p.x, player.y - p.y) < 14) {
       p.life = 0;
       hurtPlayer(1);
     }
   });
   projectiles = projectiles.filter(p => p.life > 0);
+  updateHazards();
+  updateSealedDoors();
+  updateNotes(playerMoving);
 
   // Item pickup
-  const CRYSTAL_COLORS = { crystal:'#66ddff', shadow_crystal:'#bb66ff', water_crystal:'#44ddff', ancient_crystal:'#4ff3e6' };
+  const CRYSTAL_COLORS = { crystal:'#66ddff', shadow_crystal:'#bb66ff', water_crystal:'#44ddff', ancient_crystal:'#4ff3e6',
+    ember_crystal:'#ff9a3c', void_crystal:'#9adf4a', star_crystal:'#ffd75e' };
   entities.items = entities.items.filter(item => {
     const dist = Math.hypot(player.x-item.x, player.y-item.y);
     if (dist < 20) {
@@ -4271,8 +5887,8 @@ function update() {
     });
   }
 
-  // Update spores (ancient city)
-  if (roomLevel === 5) {
+  // Update spores (ancient city) and embers (nether temple)
+  if (roomLevel === 5 || roomLevel === 6) {
     sporeParticles.forEach(s => {
       s.y -= s.speed;
       s.x += Math.sin(s.phase + gameFrame * 0.02) * 0.2;
@@ -4300,6 +5916,7 @@ function update() {
   // Room transitions
   checkRoomExit();
   checkTeleporters();
+  checkPortals();
   if(shakeDur>0) shakeDur--;
 
   updateHUD();
@@ -4359,9 +5976,10 @@ function drawBomb(b) {
   ctx.fillRect(b.x + 5, b.y - 17, 3, 3);
 }
 
-const MESSAGE_COLORS = { 1: '#fff', 2: '#cc88ff', 3: '#44ddff', 4: '#ffdd66', 5: '#7af7ff' };
+const MESSAGE_COLORS = { 1: '#fff', 2: '#cc88ff', 3: '#44ddff', 4: '#ffdd66', 5: '#7af7ff', 6: '#ffc46b', 7: '#c8ffd8', 8: '#ffe08a' };
 
 function draw() {
+  if (ending) { drawEnding(); return; }
   ctx.save();
   if (shakeDur > 0) {
     ctx.translate(Math.random()*6-3, Math.random()*6-3);
@@ -4400,6 +6018,18 @@ function draw() {
     ctx.globalAlpha = 1;
   }
 
+  // Portals, notes and falling-star warnings lie under everyone
+  portalsHere().forEach(drawPortal);
+  NOTES.forEach(n => { if (n.room === currentRoom) drawNote(n); });
+  hazards.forEach(h => {
+    const k = Math.min(1, h.t / 55);
+    ctx.strokeStyle = '#fff0a0'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(h.x, h.y, 26, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 0.35; ctx.fillStyle = '#ff9d7a';
+    ctx.beginPath(); ctx.arc(h.x, h.y, 26 * k, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+
   // Items
   entities.items.forEach(i => drawItem(i.x, i.y, i.type, gameFrame));
 
@@ -4410,12 +6040,22 @@ function draw() {
   entities.enemies.forEach(e => {
     const state = e.type === 'redead' ? e.yawn
                 : e.type === 'floor_master' ? e.upTimer
-                : e.type === 'warden' ? e.alert : 0;
+                : e.type === 'warden' ? e.alert
+                : LATE_ENEMY_ART[e.type] ? e : 0;
     drawEnemy(e.x, e.y, e.type, gameFrame, e.hp, e.maxHp, state);
   });
 
-  // Warden echo blasts
+  // Falling stars, just before they land
+  hazards.forEach(h => { if (h.t > 25) drawStarShape(h.x, h.y - Math.max(0, 55 - h.t) * 12, 13, '#ffd75e', h.t * 0.2); });
+
+  // Enemy shots
   projectiles.forEach(p => {
+    if (p.kind === 'star') { drawStarShape(p.x, p.y, 10, '#ffd75e', gameFrame * 0.15); drawStarShape(p.x, p.y, 5, '#ffffff', gameFrame * 0.15); return; }
+    if (p.kind) {
+      const [outer, inner] = p.kind === 'ember' ? ['#ff7a2e', '#ffe08a'] : ['#8f5a6b', '#dcae55'];
+      oval(p.x, p.y, 8, 8, outer); oval(p.x, p.y, 4, 4, inner);
+      return;
+    }
     const ang = Math.atan2(p.vy, p.vx);
     ctx.strokeStyle = '#4ff3e6';
     ctx.lineWidth = 3;
@@ -4512,6 +6152,27 @@ function draw() {
     ctx.fillRect(0, 0, W, H);
   }
 
+  // Nether Temple: drifting embers and a warm glow
+  if (roomLevel === 6) {
+    sporeParticles.forEach(sp => {
+      ctx.globalAlpha = 0.5 + Math.sin(sp.phase + gameFrame * 0.08) * 0.3;
+      ctx.fillStyle = '#ffa33c';
+      ctx.fillRect(sp.x, sp.y, sp.size + 1, sp.size + 1);
+    });
+    ctx.globalAlpha = 1;
+    const grad = ctx.createRadialGradient(W/2, H/2, 140, W/2, H/2, 400);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(70,14,4,0.5)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Darkest Cave: only lights (and eyes) show through
+  if (roomLevel === 7) {
+    drawDarkness();
+    if (stillFrames > 240) drawNameStars();
+  }
+
   // Teleport flash
   if (flashTimer > 0) {
     ctx.globalAlpha = flashTimer / 30;
@@ -4533,47 +6194,262 @@ function draw() {
   });
   ctx.globalAlpha = 1;
 
-  // Win screen
-  if (gameWon) {
-    ctx.fillStyle = 'rgba(4,12,20,0.88)';
-    ctx.fillRect(0,0,W,H);
-    // Rainbow VICTORY title — draw each letter in a different color
-    const victoryText = 'VICTORY!';
-    const rainbowColors = ['#4ff3e6','#5ef3ff','#7af7ff','#b48cff','#9a5cff','#7af7ff','#5ef3ff','#4ff3e6'];
-    ctx.font = '24px "Press Start 2P", monospace';
-    ctx.textAlign = 'center';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 4;
-    const titleY = H/2 - 40;
-    // Measure full string for centering, then draw letter-by-letter
-    const fullW = ctx.measureText(victoryText).width;
-    let cx = W/2 - fullW/2;
-    for (let i = 0; i < victoryText.length; i++) {
-      const ch = victoryText[i];
-      const chW = ctx.measureText(ch).width;
-      ctx.fillStyle = rainbowColors[i];
-      ctx.strokeText(ch, cx + chW/2, titleY);
-      ctx.fillText(ch, cx + chW/2, titleY);
-      cx += chW;
-    }
-    ctx.fillStyle = '#fff';
-    ctx.font = '11px "Press Start 2P", monospace';
-    ctx.lineWidth = 3;
-    ctx.strokeText('The Warden has been defeated.', W/2, H/2);
-    ctx.fillText('The Warden has been defeated.', W/2, H/2);
-    ctx.strokeText('The Ancient City sleeps soundly.', W/2, H/2+22);
-    ctx.fillText('The Ancient City sleeps soundly.', W/2, H/2+22);
-    ctx.strokeText('The shattered crystal is whole.', W/2, H/2+44);
-    ctx.fillText('The shattered crystal is whole.', W/2, H/2+44);
-    ctx.fillStyle = '#ffcc00';
-    ctx.strokeText('Crystals: '+player.crystals, W/2, H/2+72);
-    ctx.fillText('Crystals: '+player.crystals, W/2, H/2+72);
-    ctx.fillStyle = '#aaa';
-    ctx.strokeText('Press R, Start or tap to play again', W/2, H/2+100);
-    ctx.fillText('Press R, Start or tap to play again', W/2, H/2+100);
-  }
-
   ctx.restore();
+}
+
+// ============================================================
+// THE ENDING: fireworks → credits you can shoot → final screen
+// ============================================================
+// Names for the credits, in the order Ezra meets them. The last one is the boss.
+const ROSTER = [
+  ['Level 1: The Meadow', [['slime', 'Slime'], ['bat', 'Bat'], ['skeleton', 'Skeleton'], ['boss', 'Dungeon Boss']]],
+  ['Level 2: Shadow Temple', [['ghost', 'Ghost'], ['wraith', 'Wraith'], ['shadow_hand', 'Shadow Hand'], ['king_boo', 'King Boo']]],
+  ['Level 3: Water Temple', [['water_slime', 'Water Slime'], ['tail_monster', 'Tail Monster'], ['flower_monster', 'Flower Monster'], ['water_ball', 'Water Ball'], ['octomaw', 'Octomaw']]],
+  ['Level 4: Rainbow Temple', [['red_slime', 'Red Slime'], ['orange_slime', 'Orange Slime'], ['yellow_slime', 'Yellow Slime'], ['green_slime', 'Green Slime'], ['blue_slime', 'Blue Slime'], ['indigo_slime', 'Indigo Slime'], ['violet_slime', 'Violet Slime'], ['king_slime', 'King Slime']]],
+  ['Level 5: Ancient City', [['zombie', 'Zombie'], ['redead', 'Sleepy Mummy'], ['floor_master', 'Floor Hand'], ['warden', 'The Warden']]],
+  ['Level 6: Nether Temple', [['cinderhog', 'Cinderhog'], ['grumblecloud', 'Grumblecloud'], ['lava_snail', 'Lava Snail'], ['threethorn', 'Threethorn']]],
+  ['Level 7: Darkest Cave', [['scribble', 'Scribble'], ['gold_scribble', 'Gold Scribble'], ['mitt', 'Midnight Mitts']]],
+  ['Level 8: The End World', [['cometfang', 'Cometfang']]]
+];
+// The boss of each level, by type (used by the End World boss rush too)
+const RUSH_BOSS_NAMES = Object.fromEntries(ROSTER.map(([, list]) => list[list.length - 1]));
+
+const FIREWORK_COLORS = ['#ff6b6b', '#ffd75e', '#6be38a', '#5ec8ff', '#c79bff', '#ff9ad5', '#ffffff'];
+let ending = null;   // { phase: 'victory' | 'credits' | 'finale', t, ... }
+
+function startEnding() {
+  ending = {
+    phase: 'victory', t: 0, rockets: [], sparks: [], entries: buildCredits(), shots: [], drops: [], pops: [],
+    x: W / 2, y: H - 70, cooldown: 0, bombCooldown: 0, bonus: 0, startCrystals: player.crystals
+  };
+  shakeDur = 0;
+  messages = [];
+  clearWeapons();
+  document.getElementById('hud').style.display = 'none';
+}
+
+// Lay the credits out in a tall column that scrolls down the screen
+function buildCredits() {
+  const entries = [];
+  let y = -60;
+  const text = (role, name, color) => { entries.push({ kind: 'text', role, name, color, x: W / 2, y, hp: 10, hit: 0 }); y -= 170; };
+  text('LEAD GAME DESIGNER', 'EZRA REESE BEARD', '#ffd75e');
+  text('PROGRAMMER', 'CHRISTOPHER BEARD', '#7fd8ff');
+  text('AND STARRING...', 'EVERYONE YOU MET!', '#9df0a8');
+  ROSTER.forEach(([title, list]) => {
+    const met = list.filter(([type]) => facedEnemies[type] !== undefined);
+    if (!met.length) return;
+    entries.push({ kind: 'title', name: title, x: W / 2, y, hp: 0, hit: 0 });
+    y -= 90;
+    const small = met.filter(([type]) => !isCreditsBoss(type)), boss = met.find(([type]) => isCreditsBoss(type));
+    for (let i = 0; i < small.length; i += 3) {
+      const row = small.slice(i, i + 3);
+      row.forEach(([type, name], n) => entries.push({
+        kind: 'enemy', type, name, x: W / 2 + (n - (row.length - 1) / 2) * 200, y, hp: 2, hit: 0
+      }));
+      y -= 100;
+    }
+    if (boss) { y -= 40; entries.push({ kind: 'enemy', boss: true, type: boss[0], name: boss[1], x: W / 2, y, hp: 9, hit: 0 }); y -= 160; }
+  });
+  return entries;
+}
+function isCreditsBoss(type) { return !!RUSH_BOSS_NAMES[type]; }
+
+function launchRocket(x) {
+  ending.rockets.push({
+    x: x || 60 + Math.random() * (W - 120), y: H + 5, vy: -5 - Math.random() * 2,
+    burstY: 60 + Math.random() * 190, color: FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)],
+    shape: ['ring', 'ball', 'ball', 'heart', 'star'][Math.floor(Math.random() * 5)]
+  });
+}
+
+function burst(x, y, color, shape, n = 44) {
+  if (ending.sparks.length > 900) return;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2;
+    let vx = Math.cos(a) * 2.6, vy = Math.sin(a) * 2.6;
+    if (shape === 'ball') { const s = 0.3 + Math.random() * 0.9; vx *= s; vy *= s; }
+    if (shape === 'star') { const s = i % (n / 5 | 0) < 3 ? 1.25 : 0.65; vx *= s; vy *= s; }
+    if (shape === 'heart') {
+      vx = 0.17 * 16 * Math.sin(a) ** 3;
+      vy = -0.17 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+    }
+    ending.sparks.push({ x, y, vx, vy, life: 60 + Math.random() * 25, color: Math.random() < 0.15 ? '#ffffff' : color });
+  }
+}
+
+function dropCrystals(x, y, n) {
+  for (let i = 0; i < n; i++) ending.drops.push({ x, y, vx: (Math.random() - 0.5) * 4, vy: -1 - Math.random() * 2.5 });
+}
+
+function updateFireworks(every) {
+  const E = ending;
+  if (E.t % every === 0) launchRocket();
+  E.rockets.forEach(r => { r.y += r.vy; if (r.y <= r.burstY) { r.done = true; burst(r.x, r.y, r.color, r.shape); } });
+  E.rockets = E.rockets.filter(r => !r.done);
+  E.sparks.forEach(s => { s.x += s.vx; s.y += s.vy; s.vx *= 0.975; s.vy = s.vy * 0.975 + 0.025; s.life--; });
+  E.sparks = E.sparks.filter(s => s.life > 0);
+}
+
+function hitCredit(c, dmg) {
+  if (c.hp <= 0) return;
+  c.hit = 8;
+  const before = c.hp;
+  c.hp = Math.max(0, c.hp - dmg);
+  if (c.kind === 'text') { dropCrystals(c.x + (Math.random() - 0.5) * 200, c.y, before - c.hp); return; } // names never break
+  if (c.hp > 0) { if (c.boss) dropCrystals(c.x, c.y, 1); return; }
+  c.gone = true;
+  dropCrystals(c.x, c.y, c.boss ? 12 : 3);
+  burst(c.x, c.y, FIREWORK_COLORS[Math.floor(Math.random() * 6)], c.boss ? 'star' : 'ball', c.boss ? 70 : 24);
+}
+
+function updateEnding() {
+  const E = ending;
+  E.t++;
+  if (E.phase === 'victory') {
+    updateFireworks(14);
+    if (E.t > 420) { E.phase = 'credits'; E.t = 0; }
+  } else if (E.phase === 'credits') {
+    updateFireworks(75);
+    updateCreditsShooter();
+  } else {
+    updateFireworks(9);
+    if (E.t === 150) gameWon = true;    // now a button press starts a new game
+  }
+}
+
+// Ezra rides a shooting star and zaps the credits for crystals. Nothing can hurt Ezra here.
+function updateCreditsShooter() {
+  const E = ending, k = keys_pressed;
+  const mx = (k.ArrowRight || k.KeyD || touchDirs.right || padInput.right ? 1 : 0) - (k.ArrowLeft || k.KeyA || touchDirs.left || padInput.left ? 1 : 0);
+  const my = (k.ArrowDown || k.KeyS || touchDirs.down || padInput.down ? 1 : 0) - (k.ArrowUp || k.KeyW || touchDirs.up || padInput.up ? 1 : 0);
+  E.x = Math.max(24, Math.min(W - 24, E.x + mx * 4.5));
+  E.y = Math.max(H / 2, Math.min(H - 40, E.y + my * 4));
+  if (E.cooldown > 0) E.cooldown--;
+  if (E.bombCooldown > 0) E.bombCooldown--;
+  if ((k.Space || k.KeyX || k.KeyC || touchAttack || touchBow || padInput.attack || padInput.bow) && E.cooldown === 0) {
+    E.cooldown = 9;
+    [-1.2, 0, 1.2].forEach(vx => E.shots.push({ x: E.x + vx * 6, y: E.y - 20, vx }));
+  }
+  const size = c => c.kind === 'text' ? [180, 34] : c.boss ? [48, 44] : [22, 22];
+  if ((k.KeyZ || touchBomb || padInput.bomb) && E.bombCooldown === 0) {
+    // Big one! Zaps everything on screen
+    E.bombCooldown = 240;
+    burst(E.x, E.y - 120, '#ffd75e', 'ring', 80);
+    E.entries.forEach(c => { if (c.kind !== 'title' && c.y > 0 && c.y < H) hitCredit(c, 3); });
+  }
+  E.entries.forEach(c => { c.y += 1.25; if (c.hit > 0) c.hit--; });
+  E.shots.forEach(s => {
+    s.x += s.vx; s.y -= 9;
+    const c = E.entries.find(o => o.hp > 0 && !o.gone && o.y > 0 && Math.abs(o.x - s.x) < size(o)[0] && Math.abs(o.y - s.y) < size(o)[1]);
+    if (c) { s.done = true; hitCredit(c, 1); }
+  });
+  E.shots = E.shots.filter(s => !s.done && s.y > -10);
+  E.drops.forEach(d => {
+    const dx = E.x - d.x, dy = E.y - d.y, dist = Math.hypot(dx, dy) || 1;
+    if (dist < 110) { d.vx = dx / dist * 6; d.vy = dy / dist * 6; }
+    else { d.vy = Math.min(3, d.vy + 0.08); d.vx *= 0.99; }
+    d.x = Math.max(8, Math.min(W - 8, d.x + d.vx)); d.y += d.vy;
+    if (dist < 22) {
+      d.done = true; player.crystals++; E.bonus++;
+      E.pops.push({ x: d.x, y: d.y, t: 0 });
+    }
+  });
+  E.drops = E.drops.filter(d => !d.done && d.y < H + 20);
+  E.pops.forEach(p => p.t++);
+  E.pops = E.pops.filter(p => p.t < 24);
+  E.entries = E.entries.filter(c => !c.gone && c.y < H + 90);
+  if (!E.entries.length && !E.drops.length) { E.phase = 'finale'; E.t = 0; E.shots = []; }
+}
+
+function endText(txt, x, y, size, color) {
+  ctx.font = size + 'px "Press Start 2P", monospace';
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#0b1026';
+  ctx.strokeText(txt, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(txt, x, y);
+}
+
+function drawEnding() {
+  const E = ending;
+  // Night sky with drifting stars
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#0b1230'); sky.addColorStop(1, '#3a2f63');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 70; i++) {
+    const depth = 1 + i % 3;
+    ctx.globalAlpha = 0.25 * depth;
+    ctx.fillRect((i * 97) % W, (i * 53 + E.t * (E.phase === 'credits' ? depth : 0.15 * depth)) % H, depth, depth);
+  }
+  E.rockets.forEach(r => { ctx.globalAlpha = 0.9; ctx.fillStyle = r.color; ctx.fillRect(r.x - 1, r.y, 3, 12); });
+  E.sparks.forEach(s => { ctx.globalAlpha = Math.min(1, s.life / 40); ctx.fillStyle = s.color; ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3); });
+  ctx.globalAlpha = 1;
+
+  if (E.phase === 'victory') {
+    const bob = Math.sin(E.t * 0.06) * 4;
+    endText('YOU DID IT!', W / 2, 170 + bob, 32, FIREWORK_COLORS[Math.floor(E.t / 12) % 6]);
+    endText('Cometfang is best friends with', W / 2, 225, 12, '#ffffff');
+    endText('everyone now.', W / 2, 245, 12, '#ffffff');
+    endText('The shattered crystal is whole!', W / 2, 280, 12, '#7fe8ff');
+    drawPixelChar(W / 2, 350 - Math.abs(Math.sin(E.t * 0.12)) * 22, 'down', false, E.t);
+    if (E.t > 200) endText('Get ready to catch some crystals...', W / 2, 430, 11, '#ffd75e');
+  } else if (E.phase === 'credits') {
+    drawCredits();
+  } else {
+    endText('THE END', W / 2, 90 + Math.sin(E.t * 0.05) * 4, 36, FIREWORK_COLORS[Math.floor(E.t / 15) % 6]);
+    endText('LEAD GAME DESIGNER', W / 2, 150, 10, '#ffffff');
+    endText('EZRA REESE BEARD', W / 2, 176, 20, '#ffd75e');
+    endText('PROGRAMMER', W / 2, 218, 10, '#ffffff');
+    endText('CHRISTOPHER BEARD', W / 2, 242, 16, '#7fd8ff');
+    endText('Bonus crystals: ' + E.bonus, W / 2, 292, 11, '#9df0a8');
+    endText('Total crystals: ' + player.crystals, W / 2, 316, 14, '#ffd75e');
+    drawPixelChar(W / 2, 372 - Math.abs(Math.sin(E.t * 0.1)) * 14, 'down', false, E.t);
+    drawItem(W / 2 - 50, 370, 'star_crystal', E.t);
+    drawItem(W / 2 + 50, 370, 'crystal', E.t);
+    if (gameWon && E.t % 60 < 42) endText('Press R, Start or tap to play again', W / 2, 440, 10, '#dddddd');
+  }
+}
+
+function drawCredits() {
+  const E = ending;
+  E.entries.forEach(c => {
+    if (c.y < -80) return;
+    const jx = c.hit > 0 ? Math.sin(c.hit * 2) * 3 : 0;
+    if (c.kind === 'text') {
+      endText(c.role, c.x + jx, c.y - 16, 11, '#ffffff');
+      endText(c.name, c.x + jx, c.y + 14, 22, c.hit > 0 ? '#ffffff' : c.color);
+    } else if (c.kind === 'title') {
+      endText('~ ' + c.name + ' ~', c.x, c.y, 13, '#ffcf8a');
+    } else {
+      // The third enemy argument lets sleepy or hiding enemies show themselves
+      const state = c.type === 'floor_master' ? 1 : LATE_ENEMY_ART[c.type] ? {} : 0;
+      drawGlow(c.x, c.y, c.boss ? 62 : 26, '#a9b8f0', 0.3); // spotlight, so dark enemies stand out
+      drawEnemy(c.x + jx, c.y, c.type, E.t, 1, 1, state);
+      const n = facedEnemies[c.type];
+      endText(c.name, c.x, c.y + (c.boss ? 66 : 36), c.boss ? 14 : 9, c.boss ? '#ffd75e' : '#ffffff');
+      if (n) endText('x' + n, c.x, c.y + (c.boss ? 84 : 50), 8, '#b9c4e6');
+    }
+  });
+  E.drops.forEach(d => drawItem(d.x, d.y, 'star_crystal', E.t));
+  E.shots.forEach(s => drawStarShape(s.x, s.y, 6, '#fff0a0', s.y * 0.1));
+  E.pops.forEach(p => { ctx.globalAlpha = 1 - p.t / 24; endText('+1', p.x, p.y - p.t, 8, '#9df0a8'); });
+  ctx.globalAlpha = 1;
+  // Ezra on a shooting star
+  for (let i = 5; i > 0; i--) { ctx.globalAlpha = 0.5 - i * 0.08; oval(E.x + Math.sin(E.t * 0.3 + i) * 3, E.y + 20 + i * 8, 13 - i * 2, 7, i % 2 ? '#ffd75e' : '#ff9ad5'); }
+  ctx.globalAlpha = 1;
+  drawStarShape(E.x, E.y + 16, 22, '#ffd75e', 0);
+  drawPixelChar(E.x, E.y - 2, 'up', false, 0);
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(8, 8, 216, 24);
+  ctx.font = '10px "Press Start 2P", monospace'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+  ctx.fillText('CRYSTALS: ' + player.crystals, 16, 25);
+  if (E.t < 420) {
+    endText('Shoot the credits, catch the crystals!', W / 2, H - 14, 10, '#ffd75e');
+  } else if (E.bombCooldown === 0) endText('BOMB READY', W - 70, 25, 8, '#ffd75e');
 }
 
 // --- INPUT ---
@@ -4628,7 +6504,7 @@ for (const n in LEVELS) {
 }
 
 // Tap the game after winning to play again (phones/tablets have no R key)
-canvas.addEventListener('click', () => { if (gameWon) resetGame(); });
+canvas.addEventListener('click', () => { if (gameWon) confirmPressed(); });
 
 // --- GAMEPAD (Xbox / XInput and other "standard" controllers) ---
 // Left stick or D-pad moves, A/X/RT attacks, B shoots the bow, Y drops a bomb,
@@ -4726,6 +6602,13 @@ function startGame() {
 
 function resetGame() {
   gameWon = false;
+  ending = null;
+  document.getElementById('hud').style.display = 'flex';
+  visitedLevels = new Set([1]);
+  facedEnemies = {};
+  stillFrames = 0;
+  starsFound = false;
+  portalCharge = 0;
   levelTransitioning = false;
   levelTransitionTarget = 0;
   currentLevel = 1;
